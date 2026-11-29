@@ -10,21 +10,25 @@ Reglas territoriales en la columna MUNICIPIO:
 - Municipios individuales o listas multi-municipio: split=N, rp=fullRp/N.
 """
 import collections
-import csv
 import json
 import os
 import re
 import shutil
 import unicodedata
+import openpyxl
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CSV = os.path.join(BASE_DIR, '2026 - Inversion por Municipios CONSOLIDADO 30 SEP V2.csv')
+XLSX = os.path.join(BASE_DIR, '2026 - Inversion por Municipios CONSOLIDADO 30 SEP V3.xlsx')
 OUT = os.path.join(BASE_DIR, 'datos_2026.json')
 
 
 def n(s):
-    """Parsea montos en formato US ($1,234,567.89) o colombiano ($1.234.567,89)."""
-    s = str(s or '').replace('$', '').replace('"', '').strip()
+    """Parsea montos numéricos o en formato texto US ($1,234,567.89) o colombiano ($1.234.567,89)."""
+    if s is None or s == '':
+        return 0.0
+    if isinstance(s, (int, float)):
+        return float(s)
+    s = str(s).replace('$', '').replace('"', '').strip()
     if not s:
         return 0.0
     # Quitar espacios internos
@@ -60,37 +64,22 @@ def na(s):
     )
 
 
-def load_csv_rows(path):
-    """Lee el CSV oficial y repara filas partidas por saltos de línea sin comillas en col 13."""
-    with open(path, encoding='utf-8-sig') as f:
-        raw_rows = list(csv.reader(f))
+def load_xlsx_rows(path):
+    """Lee la hoja 'Formato' del Excel oficial V3."""
+    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    ws = wb['Formato']
+    raw_rows = list(ws.iter_rows(values_only=True))
+    wb.close()
 
-    header_idx = next(i for i, r in enumerate(raw_rows) if r and r[0].strip().upper() == 'ITEM')
-    repaired = []
-    i = header_idx + 1
-    while i < len(raw_rows):
-        row = raw_rows[i]
-        # Verificar si la siguiente fila es una continuación rota (empieza con ', $')
-        if (
-            len(row) >= 14
-            and row[0].strip().isdigit()
-            and (len(row) < 28 or not row[14].strip())
-            and i + 1 < len(raw_rows)
-            and raw_rows[i + 1]
-            and raw_rows[i + 1][0].strip().startswith(', $')
-        ):
-            cont = raw_rows[i + 1]
-            end_idx = next((idx for idx, val in enumerate(cont) if '"' in val), None)
-            if end_idx is not None:
-                rp_str = ','.join(cont[: end_idx + 1]).lstrip(',').replace('"', '').strip()
-                tail = cont[end_idx + 1 : end_idx + 1 + 13]
-                tail += [''] * max(0, 13 - len(tail))
-                row = row[:14] + [rp_str] + tail
-                i += 1
-        if len(row) >= 28 and row[0].strip().isdigit():
-            repaired.append(row)
-        i += 1
-    return repaired
+    header_idx = next(
+        i for i, r in enumerate(raw_rows)
+        if r and r[0] is not None and str(r[0]).strip().upper() == 'ITEM'
+    )
+    rows = []
+    for r in raw_rows[header_idx + 1:]:
+        if r and len(r) >= 28 and r[0] is not None and str(r[0]).strip().isdigit():
+            rows.append(r)
+    return rows
 
 
 old = json.load(open(OUT, encoding='utf-8'))
@@ -181,8 +170,10 @@ def parse_municipio(raw_muni):
     return None, 0
 
 
-rows = load_csv_rows(CSV)
+rows = load_xlsx_rows(XLSX)
 new, problems = [], []
+dedup_c23_count = 0
+dedup_c23_sum = 0.0
 for x in rows:
     muni, sp = parse_municipio(x[2])
     sec = S.get(na(x[27]))
@@ -190,18 +181,29 @@ for x in rows:
         problems.append((x[0], x[2], x[27]))
         continue
     full = n(x[14])
+    c23 = n(x[23])
+    c24 = n(x[24])
+    c25 = n(x[25])
+    # Si Col 14 (RP 2026) y Col 23 (RP vig. anterior) traen exactamente el mismo valor,
+    # se prioriza el RP oficial de origen y se evita duplicar en Otras Inversiones.
+    if full > 0 and abs(c23 - full) < 0.01:
+        dedup_c23_count += 1
+        dedup_c23_sum += c23
+        c23 = 0.0
+    full_op = c23 + c24 + c25
     f = [n(x[i]) for i in range(15, 20)]
     rp_muni = (full / sp) if sp > 0 else 0.0
+    op_muni = (full_op / sp) if sp > 0 else 0.0
     new.append(dict(
         muni=muni,
         sec=sec,
         rp=rp_muni,
-        op=0,
+        op=op_muni,
         fullRp=full,
-        fullOp=0,
-        pid=x[7].strip(),
-        pname=x[8].strip(),
-        bien=x[21].strip(),
+        fullOp=full_op,
+        pid=str(x[7] or '').strip(),
+        pname=str(x[8] or '').strip(),
+        bien=str(x[21] or '').strip(),
         split=sp,
         estado=est(x[22]),
         propios=f[0],
@@ -211,11 +213,13 @@ for x in rows:
         cofin=f[4],
     ))
 
-print('filas CSV', len(rows), '| nuevas', len(new), '| problemas', problems)
+print('filas XLSX', len(rows), '| nuevas', len(new), '| problemas', problems)
+print(f'deduplicadas Col23==RP: {dedup_c23_count} filas (${dedup_c23_sum:,.2f})')
 
 # Resumen por categoría territorial
 cats = collections.Counter()
 cat_totals = collections.defaultdict(float)
+cat_op_totals = collections.defaultdict(float)
 for q in new:
     if q['muni'] in ('TOLIMA', 'TOLIMA 47 MUNICIPIOS', 'TOLIMA 46 MUNICIPIOS', 'INVERSIÓN EXTRADEPARTAMENTAL'):
         k = q['muni']
@@ -225,10 +229,11 @@ for q in new:
         k = 'MUNICIPIO INDIVIDUAL'
     cats[k] += 1
     cat_totals[k] += q['fullRp']
+    cat_op_totals[k] += q['fullOp']
 
 print('\n--- Resumen por cobertura territorial ---')
 for k in sorted(cats):
-    print(f"  {k:28s}: {cats[k]:4d} filas | ${cat_totals[k]:20,.2f}")
+    print(f"  {k:28s}: {cats[k]:4d} filas | RP=${cat_totals[k]:18,.2f} | Otras=${cat_op_totals[k]:18,.2f}")
 
 
 def tot(L):
@@ -239,11 +244,12 @@ def tot(L):
 
 
 a, b = tot(d), tot(new)
-print('\n--- Cambios por secretaría (> $10) ---')
+print('\n--- Cambios RP por secretaría (> $10) ---')
 for k in sorted(set(a) | set(b)):
     if abs(b.get(k, 0) - a.get(k, 0)) > 10:
         print(f"  {k}: {a.get(k, 0):,.2f} -> {b.get(k, 0):,.2f}")
-print('\nfilas JSON', len(d), '->', len(new), '| total', f"{sum(a.values()):,.2f} -> {sum(b.values()):,.2f}")
+total_op_new = sum(q['fullOp'] for q in new)
+print('\nfilas JSON', len(d), '->', len(new), '| RP total', f"{sum(a.values()):,.2f} -> {sum(b.values()):,.2f}", '| Otras Inv.', f"{total_op_new:,.2f}", '| Gran Total', f"{sum(b.values()) + total_op_new:,.2f}")
 
 shutil.copy(OUT, OUT + '.bak2')
 old['data'] = new

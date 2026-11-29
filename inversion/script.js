@@ -192,6 +192,15 @@ function getSecIcon(secName) {
             return isGlobal ? (r.fullRp || 0) : (r.rp || 0);
         }
 
+        function getRowOpAmount(r, isGlobal) {
+            if (state.fuente) return 0;
+            return isGlobal ? (r.fullOp || 0) : (r.op || 0);
+        }
+
+        function getRowTotalAmount(r, isGlobal) {
+            return getRowAmount(r, isGlobal) + getRowOpAmount(r, isGlobal);
+        }
+
         function isMuniInSubregion(muniName, subName) {
             if (!subName) return false;
             const subData = DICT_SUBREGIONES[subName];
@@ -549,7 +558,7 @@ function getSecIcon(secName) {
 
             buildSharedProjectsMap();
 
-            GLOBAL_TOTAL = ORIGINAL_DATA.reduce((sum, r) => sum + (r.fullRp || 0), 0);
+            GLOBAL_TOTAL = ORIGINAL_DATA.reduce((sum, r) => sum + (r.fullRp || 0) + (r.fullOp || 0), 0);
 
             const muniTotalsMap = {};
             const secTotalsMap = {};
@@ -559,12 +568,13 @@ function getSecIcon(secName) {
 
             RAW_DATA.forEach(r => {
                 if (r.muni !== "INVERSIÓN EXTRADEPARTAMENTAL") {
-                    muniTotalsMap[r.muni] = (muniTotalsMap[r.muni] || 0) + (r.rp || 0);
+                    const rowTot = (r.rp || 0) + (r.op || 0);
+                    muniTotalsMap[r.muni] = (muniTotalsMap[r.muni] || 0) + rowTot;
                     const subName = getSubregionOfMuni(r.muni);
-                    if (subName) subTotalsMap[subName] += (r.rp || 0);
+                    if (subName) subTotalsMap[subName] += rowTot;
                 }
             });
-            ORIGINAL_DATA.forEach(r => secTotalsMap[r.sec] = (secTotalsMap[r.sec] || 0) + (r.fullRp || 0));
+            ORIGINAL_DATA.forEach(r => secTotalsMap[r.sec] = (secTotalsMap[r.sec] || 0) + (r.fullRp || 0) + (r.fullOp || 0));
 
             state.maxRP = Math.max(...Object.values(muniTotalsMap), 0);
             state.munisList = MUNICIPIOS_TOLIMA_CANON.slice().sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
@@ -644,9 +654,9 @@ function getSecIcon(secName) {
 
             if (state.sec) {
                 const secRows = geoRows.filter(r => r.sec === state.sec);
-                updateKPI(secRows.reduce((sum, r) => sum + getRowAmount(r, isGlobal), 0), state.sec);
+                updateKPI(secRows.reduce((sum, r) => sum + getRowTotalAmount(r, isGlobal), 0), state.sec);
             } else {
-                updateKPI(geoRows.reduce((sum, r) => sum + getRowAmount(r, isGlobal), 0), geoLabel);
+                updateKPI(geoRows.reduce((sum, r) => sum + getRowTotalAmount(r, isGlobal), 0), geoLabel);
             }
 
             renderDetailPanel(geoRows, panelTitleText, isGlobal);
@@ -661,6 +671,8 @@ function getSecIcon(secName) {
             }
 
             const totalRP = filteredRows.reduce((sum, r) => sum + getRowAmount(r, isGlobal), 0);
+            const totalOP = filteredRows.reduce((sum, r) => sum + getRowOpAmount(r, isGlobal), 0);
+            const totalGeneral = totalRP + totalOP;
 
             if (!state.sec) {
                 $('panelSub').textContent = 'Matriz por Dependencia';
@@ -679,8 +691,9 @@ function getSecIcon(secName) {
                 };
 
                 for (const row of filteredRows) {
-                    if (!perSec[row.sec]) perSec[row.sec] = { sec: row.sec, rp: 0, count: 0, localKeys: new Set() };
+                    if (!perSec[row.sec]) perSec[row.sec] = { sec: row.sec, rp: 0, op: 0, count: 0, localKeys: new Set() };
                     perSec[row.sec].rp += getRowAmount(row, isGlobal);
+                    perSec[row.sec].op += getRowOpAmount(row, isGlobal);
                     const sk = getSummaryKey(row);
 
                     if (!globalCountedKeys.has(sk)) {
@@ -693,36 +706,53 @@ function getSecIcon(secName) {
                     }
                 }
 
-                const secs = Object.values(perSec).sort((a, b) => b.rp - a.rp);
+                const secs = Object.values(perSec).sort((a, b) => (b.rp + b.op) - (a.rp + a.op));
 
                 const deptOnlyRP = isGlobal
                     ? filteredRows.reduce((sum, r) => sum + (isDeptOnlyMuni(r.muni) ? getRowAmount(r, true) : 0), 0)
                     : 0;
                 const muniAllocRP = totalRP - deptOnlyRP;
-                const deptBreakdownHtml = (isGlobal && deptOnlyRP > 0) ? `
-                <div style="background:#fffcf4; border:1px solid #e2d5b5; border-left:4px solid var(--vinotinto); border-radius:8px; padding:10px 12px; margin-bottom:16px; font-size:11px; line-height:1.5;">
+                const rpBreakdownHtml = (isGlobal && deptOnlyRP > 0) ? `
+                <div style="background:#fffcf4; border:1px solid #e2d5b5; border-left:4px solid var(--vinotinto); border-radius:8px; padding:10px 12px; margin-bottom:${totalOP > 0 ? '8px' : '16px'}; font-size:11px; line-height:1.5;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:3px;">
-                        <span style="color:var(--text-muted); font-weight:700; display:inline-flex; align-items:center;">${UI_ICON.mapPin}Inversión con Impacto Municipal:</span>
+                        <span style="color:var(--text-muted); font-weight:700; display:inline-flex; align-items:center;">${UI_ICON.mapPin}Inversión con Impacto Municipal (RP):</span>
                         <span style="color:var(--text-main); font-weight:800;">${fmtCOP(muniAllocRP)}</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                        <span style="color:var(--vinotinto); font-weight:700; display:inline-flex; align-items:center;">${UI_ICON.landmark}Inversión de Alcance Departamental:</span>
+                        <span style="color:var(--vinotinto); font-weight:700; display:inline-flex; align-items:center;">${UI_ICON.landmark}Inversión de Alcance Departamental (RP):</span>
                         <span style="color:var(--vinotinto); font-weight:900;">${fmtCOP(deptOnlyRP)}</span>
                     </div>
+                </div>` : ((!isGlobal && totalOP > 0) ? `
+                <div style="background:#fffcf4; border:1px solid #e2d5b5; border-left:4px solid var(--vinotinto); border-radius:8px; padding:10px 12px; margin-bottom:8px; font-size:11px; line-height:1.5;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <span style="color:var(--text-muted); font-weight:700; display:inline-flex; align-items:center;">${UI_ICON.wallet}Inversión Presupuestal (RP):</span>
+                        <span style="color:var(--text-main); font-weight:800;">${fmtCOP(totalRP)}</span>
+                    </div>
+                </div>` : '');
+
+                const otrasBoxHtml = (totalOP > 0) ? `
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--oro); border-radius:8px; padding:9px 12px; margin-bottom:16px; font-size:11px; line-height:1.5;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <span style="color:#475569; font-weight:700; display:inline-flex; align-items:center;">${UI_ICON.layers}Otras Inversiones / Proyecto por Gestión:</span>
+                        <span style="color:#9c781d; font-weight:900;">${fmtCOP(totalOP)}</span>
+                    </div>
                 </div>` : '';
+                const deptBreakdownHtml = rpBreakdownHtml + otrasBoxHtml;
 
                 let html = `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <span class="pill" style="background:var(--oro);color:#fff;border:none;display:inline-flex;align-items:center;">${UI_ICON.landmark}${secs.length} Secs</span>
                         <span class="pill" style="background:#fff;border-color:var(--oro);color:#9c781d;display:inline-flex;align-items:center;">${UI_ICON.trending}${uniqueProjCount} Projs</span>
-                        <span class="pill" style="background:#f1f5f9;border-color:var(--border-light);color:var(--text-main);display:inline-flex;align-items:center;">${UI_ICON.wallet}${fmtCOP(totalRP)}</span>
+                        <span class="pill" style="background:#f1f5f9;border-color:var(--border-light);color:var(--text-main);display:inline-flex;align-items:center;">${UI_ICON.wallet}${fmtCOP(totalGeneral)}</span>
                     </div>
                     <button id="btnToggleExclSec" name="btnToggleExclSec" type="button" class="btn-toggle-excl ${state.excl ? 'active' : ''}" onclick="toggleExcl()" style="display:inline-flex;align-items:center;">${UI_ICON.star}${state.excl ? 'Mostrar Todos' : 'Exclusivos Mpo'}</button>
                 </div>
                 ${deptBreakdownHtml}`;
 
                 secs.forEach(s => {
+                    const secTotal = s.rp + s.op;
+                    const secSubNote = s.op > 0 ? `<div style="font-size:10px;color:#9c781d;font-weight:700;margin-top:2px;">RP: ${fmtCOP(s.rp)} · Otras Inv.: ${fmtCOP(s.op)}</div>` : '';
                     html += `
                     <div class="secItem" onclick="selectSec('${s.sec.replace(/'/g, "\\'")}')">
                         <div class="secItem-left">
@@ -730,9 +760,10 @@ function getSecIcon(secName) {
                             <div style="min-width:0;flex:1;">
                                 <div class="secName">${s.sec}</div>
                                 <div class="secMeta" style="display:flex;align-items:center;">${UI_ICON.layers}<span>${s.count} ${s.count === 1 ? 'proyecto vinculado' : 'proyectos vinculados'}</span></div>
+                                ${secSubNote}
                             </div>
                         </div>
-                        <div class="card-money">${fmtCOP(s.rp)}</div>
+                        <div class="card-money">${fmtCOP(secTotal)}</div>
                     </div>`;
                 });
                 body.innerHTML = html;
@@ -767,7 +798,7 @@ function getSecIcon(secName) {
                         if (info && !info.isShared && !info.isDeptOnly && !isMuniInSubregion(r._origMuni, state.sub)) continue;
                     }
                     const ck = getCardKey(r);
-                    scopeProjTotals[ck] = (scopeProjTotals[ck] || 0) + getRowAmount(r, true);
+                    scopeProjTotals[ck] = (scopeProjTotals[ck] || 0) + getRowTotalAmount(r, true);
                 }
 
                 for (const row of secRows) {
@@ -781,9 +812,9 @@ function getSecIcon(secName) {
                             bienesSet: new Set()
                         };
                     }
-                    projsMap[ck].fullOp += (row.fullOp || 0);
+                    projsMap[ck].fullOp += getRowOpAmount(row, true);
                     projsMap[ck].rp += getRowAmount(row, isGlobal);
-                    projsMap[ck].op += (isGlobal ? (row.fullOp || 0) : (row.op || 0));
+                    projsMap[ck].op += getRowOpAmount(row, isGlobal);
                     if (row.bien && row.bien.trim() !== "") {
                         projsMap[ck].bienesSet.add(row.bien.trim());
                     }
@@ -791,14 +822,29 @@ function getSecIcon(secName) {
 
                 const projs = Object.values(projsMap).sort((a, b) => {
                     if (a.shareInfo.isShared !== b.shareInfo.isShared) return a.shareInfo.isShared ? 1 : -1;
-                    return b.rp - a.rp;
+                    return (b.rp + b.op) - (a.rp + a.op);
                 });
 
+                const secTotalRP = secRows.reduce((sum, r) => sum + getRowAmount(r, isGlobal), 0);
+                const secTotalOP = secRows.reduce((sum, r) => sum + getRowOpAmount(r, isGlobal), 0);
+                const secOtrasBoxHtml = (secTotalOP > 0) ? `
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid var(--oro); border-radius:8px; padding:9px 12px; margin-bottom:16px; font-size:11px; line-height:1.5;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:3px;">
+                        <span style="color:var(--text-muted); font-weight:700;">Inversión Presupuestal (RP):</span>
+                        <span style="color:var(--text-main); font-weight:800;">${fmtCOP(secTotalRP)}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <span style="color:#475569; font-weight:700;">Otras Inversiones / Gestión:</span>
+                        <span style="color:#9c781d; font-weight:900;">${fmtCOP(secTotalOP)}</span>
+                    </div>
+                </div>` : '';
+
                 let html = `
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${secTotalOP > 0 ? '10px' : '20px'};">
                     <span class="pill" style="background:var(--vinotinto);color:#fff;border:none;margin-bottom:0;">Proyectos de Dependencia: ${projs.length}</span>
                     <button id="btnToggleExclProj" name="btnToggleExclProj" type="button" class="btn-toggle-excl ${state.excl ? 'active' : ''}" onclick="toggleExcl()" style="margin-bottom:0;display:inline-flex;align-items:center;">${UI_ICON.star}${state.excl ? 'Mostrar Todos' : 'Exclusivos Mpo'}</button>
-                </div>`;
+                </div>
+                ${secOtrasBoxHtml}`;
 
                 if (projs.length === 0) {
                     html += `<div style="text-align:center;color:var(--text-muted);margin-top:40px;font-weight:600;">No existen proyectos registrados bajo este filtro.</div>`;
@@ -870,22 +916,27 @@ function getSecIcon(secName) {
                       </div>
 
                     <div class="projMoney">
-                      ${(p.rp < p.fullRp - 1 && (state.muni || state.sub)) ? `
+                      ${((p.rp + p.op) < p.fullRp - 1 && (state.muni || state.sub)) ? `
                       <div class="data-row" style="align-items: center; padding-bottom: 6px;">
                           <div>
                               <span class="data-label" style="font-size: 12px; font-weight: 800; color: var(--vinotinto); display: block;">${state.muni ? 'Impacto en este municipio' : 'Impacto en esta subregión'}</span>
                               <span style="font-size: 10px; color: var(--text-muted); font-weight: 600;">Asignación municipal</span>
                           </div>
-                          <span class="data-value highlight" style="font-size: 17px; font-weight: 900; color: var(--vinotinto);">${fmtCOP(p.rp)}</span>
+                          <span class="data-value highlight" style="font-size: 17px; font-weight: 900; color: var(--vinotinto);">${fmtCOP(p.rp + p.op)}</span>
                       </div>
                       <div class="data-row" style="border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 6px; margin-top: 2px;">
-                          <span class="data-label" style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">Inversión total del proyecto (RP)</span>
+                          <span class="data-label" style="font-size: 10.5px; color: var(--text-muted); font-weight: 600;">Inversión total del proyecto</span>
                           <span class="data-value" style="font-size: 11.5px; font-weight: 700; color: #64748b;">${fmtCOP(p.fullRp)}</span>
                       </div>` : `
                       <div class="data-row">
-                          <span class="data-label">Valor de inversión (RP)</span>
-                          <span class="data-value highlight">${fmtCOP(p.fullRp)}</span>
+                          <span class="data-label">Valor total de inversión</span>
+                          <span class="data-value highlight">${fmtCOP(p.rp + p.op)}</span>
                       </div>`}
+                      ${p.op > 0 ? `
+                      <div class="data-row" style="border-top: 1px dashed rgba(203, 161, 53, 0.4); padding-top: 5px; margin-top: 4px; font-size: 10.5px;">
+                          <span class="data-label" style="color: #64748b; font-weight: 600;">RP 2026: ${fmtCOP(p.rp)}</span>
+                          <span class="data-value" style="color: #9c781d; font-weight: 800;">Otras Inv.: ${fmtCOP(p.op)}</span>
+                      </div>` : ''}
                     </div>
 
                     ${bienesHtml}
@@ -958,7 +1009,7 @@ function getSecIcon(secName) {
                 if (state.sec) activeRows = activeRows.filter(r => r.sec === state.sec);
 
                 activeRows.forEach(r => {
-                    HEAT_TOTALS[r.muni] = (HEAT_TOTALS[r.muni] || 0) + getRowAmount(r, false);
+                    HEAT_TOTALS[r.muni] = (HEAT_TOTALS[r.muni] || 0) + getRowTotalAmount(r, false);
                 });
 
                 if (state.sec || state.excl || state.fuente) {
@@ -1273,17 +1324,19 @@ function getSecIcon(secName) {
 
             const isGlobal = (baseArray === ORIGINAL_DATA);
             const totalRP = geoRows.reduce((sum, r) => sum + getRowAmount(r, isGlobal), 0);
-            const totalOP = geoRows.reduce((sum, r) => sum + (isGlobal ? r.fullOp : r.op), 0);
+            const totalOP = geoRows.reduce((sum, r) => sum + getRowOpAmount(r, isGlobal), 0);
+            const totalGeneral = totalRP + totalOP;
             const printDeptOnlyRP = isGlobal
                 ? geoRows.reduce((sum, r) => sum + (isDeptOnlyMuni(r.muni) ? getRowAmount(r, true) : 0), 0)
                 : 0;
             const printMuniAllocRP = totalRP - printDeptOnlyRP;
 
-            let invTitleLabel = "INVERSIÓN TOTAL DEPARTAMENTAL (RP)";
+            let invTitleLabel = "INVERSIÓN TOTAL DEPARTAMENTAL";
             if (state.muni) invTitleLabel = "INVERSIÓN TOTAL EN " + state.muni.toUpperCase();
             else if (state.sub) invTitleLabel = "INVERSIÓN TOTAL EN SUBREGIÓN " + state.sub.toUpperCase();
 
             const groupedBySec = {};
+            const otrasGroupedBySec = {};
             let totalProjs = 0;
 
             geoRows.forEach(r => {
@@ -1298,12 +1351,24 @@ function getSecIcon(secName) {
                 if (r.bien && r.bien.trim() !== "") {
                     groupedBySec[r.sec][pk].bienes.add(r.bien.trim());
                 }
+
+                const opVal = getRowOpAmount(r, isGlobal);
+                if (opVal > 0) {
+                    if (!otrasGroupedBySec[r.sec]) otrasGroupedBySec[r.sec] = {};
+                    if (!otrasGroupedBySec[r.sec][pk]) {
+                        otrasGroupedBySec[r.sec][pk] = { pname: r.pname, bpin: r.pid, sec: r.sec, op: 0, munis: new Set() };
+                    }
+                    otrasGroupedBySec[r.sec][pk].op += opVal;
+                    if (r.muni) otrasGroupedBySec[r.sec][pk].munis.add(r.muni);
+                }
             });
 
             let today = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
             let tableRows = '';
 
             Object.keys(groupedBySec).sort().forEach(sec => {
+                const secItems = Object.values(groupedBySec[sec]).filter(p => p.rp > 0).sort((a, b) => b.rp - a.rp);
+                if (secItems.length === 0) return;
                 tableRows += `
             <tr style="background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-after: avoid;">
                 <td colspan="3" style="font-weight: 900; color: #761C33; font-size: 13px; padding: 10px 8px; border-bottom: 2px solid #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">
@@ -1311,7 +1376,7 @@ function getSecIcon(secName) {
                 </td>
             </tr>`;
 
-                Object.values(groupedBySec[sec]).sort((a, b) => b.rp - a.rp).forEach(p => {
+                secItems.forEach(p => {
                     const bienesList = Array.from(p.bienes || []);
                     let bienesHtml = "";
                     if (bienesList.length > 0) {
@@ -1332,6 +1397,29 @@ function getSecIcon(secName) {
                         ${bienesHtml}
                     </td>
                     <td style="text-align: right; font-weight: 900; color: #761C33; border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: top; font-size: 11px;">${fmtCOP(p.rp)}</td>
+                </tr>`;
+                });
+            });
+
+            let otrasTableRows = '';
+            Object.keys(otrasGroupedBySec).sort().forEach(sec => {
+                const items = Object.values(otrasGroupedBySec[sec]).sort((a, b) => b.op - a.op);
+                if (items.length === 0) return;
+                otrasTableRows += `
+            <tr style="background: #fffcf4; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-after: avoid;">
+                <td colspan="3" style="font-weight: 900; color: #9c781d; font-size: 12px; padding: 9px 8px; border-bottom: 2px solid #e2d5b5; text-transform: uppercase; letter-spacing: 0.5px;">
+                    ${UI_ICON.landmark}${sec}
+                </td>
+            </tr>`;
+                items.forEach(p => {
+                    const munisLabel = p.munis.size > 0 ? `<div style="margin-top:4px;font-size:9px;color:#64748b;"><b>Cobertura:</b> ${Array.from(p.munis).sort().join(', ')}</div>` : '';
+                    otrasTableRows += `<tr>
+                    <td style="border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: top;">${p.bpin || 'N/A'}</td>
+                    <td style="font-weight: 600; border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: top;">
+                        ${p.pname}
+                        ${munisLabel}
+                    </td>
+                    <td style="text-align: right; font-weight: 900; color: #9c781d; border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: top; font-size: 11px;">${fmtCOP(p.op)}</td>
                 </tr>`;
                 });
             });
@@ -1763,7 +1851,7 @@ function getSecIcon(secName) {
                     <div class="print-kpi-container">
                         <div class="print-kpi-main">
                             <div class="print-kpi-main-label">${invTitleLabel}</div>
-                            <div class="print-kpi-main-value">${fmtCOP(totalRP)}</div>
+                            <div class="print-kpi-main-value">${fmtCOP(totalGeneral)}</div>
                         </div>
                         <div class="print-kpi-row">
                             <div class="print-kpi-card" style="border-top-color: #64748b;">
@@ -1772,18 +1860,27 @@ function getSecIcon(secName) {
                             </div>
                             ${(isGlobal && printDeptOnlyRP > 0) ? `
                             <div class="print-kpi-card" style="border-top-color: #CBA135;">
-                                <div class="print-kpi-label">Inversión con Impacto Municipal</div>
+                                <div class="print-kpi-label">Inversión con Impacto Municipal (RP)</div>
                                 <div class="print-kpi-value">${fmtCOP(printMuniAllocRP)}</div>
                             </div>
                             <div class="print-kpi-card" style="border-top-color: #761C33;">
-                                <div class="print-kpi-label">Inversión de Alcance Departamental</div>
+                                <div class="print-kpi-label">Inversión de Alcance Departamental (RP)</div>
                                 <div class="print-kpi-value" style="color: #761C33;">${fmtCOP(printDeptOnlyRP)}</div>
-                            </div>` : ''}
+                            </div>` : ((!isGlobal && totalOP > 0) ? `
+                            <div class="print-kpi-card" style="border-top-color: #761C33;">
+                                <div class="print-kpi-label">Inversión Presupuestal (RP)</div>
+                                <div class="print-kpi-value" style="color: #761C33;">${fmtCOP(totalRP)}</div>
+                            </div>` : '')}
                         </div>
+                        ${(totalOP > 0) ? `
+                        <div style="margin-top: 10px; background: #fffcf4; border: 1px solid #e2d5b5; border-left: 4px solid #CBA135; border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                            <span style="font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase;">Otras Inversiones / Proyecto por Gestión (Vig. Anteriores y Gestión Externa)</span>
+                            <span style="font-size: 15px; font-weight: 900; color: #9c781d;">${fmtCOP(totalOP)}</span>
+                        </div>` : ''}
                     </div>
 
                     ${tableRows ? `
-                    <div class="print-section-title">Matriz Detallada de Proyectos por Dependencia</div>
+                    <div class="print-section-title">Matriz Detallada de Proyectos por Dependencia (RP)</div>
                     <table class="print-table">
                         <thead>
                             <tr>
@@ -1794,6 +1891,27 @@ function getSecIcon(secName) {
                         </thead>
                         <tbody>${tableRows}</tbody>
                     </table>` : ''}
+
+                    ${otrasTableRows ? `
+                    <div style="margin-top: 24px; border: 1px solid #e2d5b5; border-radius: 10px; padding: 14px; background: #fffcf4; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                        <div class="print-section-title" style="margin-top: 0; border-bottom-color: #CBA135; color: #9c781d;">Otras Inversiones / Proyecto por Gestión</div>
+                        <table class="print-table" style="margin-top: 8px;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 15%">BPIN</th>
+                                    <th style="width: 65%">Proyecto y Cobertura</th>
+                                    <th style="width: 20%; text-align: right;">Valor Gestión / Vig. Ant.</th>
+                                </tr>
+                            </thead>
+                            <tbody>${otrasTableRows}</tbody>
+                            <tfoot>
+                                <tr style="background: #fef3c7; font-weight: 900;">
+                                    <td colspan="2" style="padding: 9px 8px; text-align: right; color: #78350f; font-size: 11px;">TOTAL OTRAS INVERSIONES / PROYECTO POR GESTIÓN</td>
+                                    <td style="padding: 9px 6px; text-align: right; color: #9c781d; font-size: 12px;">${fmtCOP(totalOP)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>` : ''}
 
                     <div class="print-footer">Monitor Territorial Tolima 2026 | Sistema Zero Data Loss</div>
                 </div>
