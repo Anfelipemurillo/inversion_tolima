@@ -31,6 +31,23 @@ const state = { muni: "", subregion: "", heat: false, submap: false, maxIPM: 0, 
 const formatPct = v => (v == null || v === "" || v === "-") ? "-" : (String(v).includes('%') ? v : (parseFloat(String(v).replace(',', '.')) || 0).toFixed(2).replace('.', ',') + "%");
 const formatHab = v => (v == null || v === "" || v === "-") ? "-" : parseInt(String(v).replace(/\D/g, ''), 10).toLocaleString('es-CO');
 
+function getPoblacionDane(m) {
+    if (!m || m === 'TOLIMA') {
+        let sum = 0;
+        Object.values(DEMOGRAFIA_MPO).forEach(entry => {
+            if (entry && entry.total) {
+                const n = parseInt(String(entry.total).replace(/\D/g, ''), 10);
+                if (!isNaN(n)) sum += n;
+            }
+        });
+        return sum > 0 ? sum : null;
+    }
+    const entry = DEMOGRAFIA_MPO[norm(m)];
+    if (!entry || !entry.total) return null;
+    const n = parseInt(String(entry.total).replace(/\D/g, ''), 10);
+    return isNaN(n) ? null : n;
+}
+
 function getIconForDimension(d) {
     const svgWrap = (inner) => `<span class="dim-icon-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${inner}</svg></span>`;
     const m = {
@@ -278,31 +295,42 @@ function updateSisbenCard(muni) {
     if (!d || !d.stats) return;
     const g = d.stats;
 
-    const cardTitle = mKey === 'TOLIMA' ? 'CATEGORÍA SISBÉN IV (TOLIMA)' : `CATEGORÍA SISBÉN IV (${d.nombreReal})`;
+    if ($('kpiLabel')) {
+        if (mKey === 'TOLIMA') {
+            $('kpiLabel').textContent = state.subregion ? `IPM Departamental (Subregión ${state.subregion})` : 'IPM Total Departamental';
+        } else {
+            $('kpiLabel').textContent = `IPM Total en ${d.nombreReal}`;
+        }
+    }
+    if ($('kpiIPM')) {
+        $('kpiIPM').textContent = formatPct(g.ipmTotal);
+    }
+
+    const cardTitle = mKey === 'TOLIMA' ? 'CATEGORÍA SISBÉN IV — TOLIMA' : `CATEGORÍA SISBÉN IV — ${d.nombreReal}`;
 
     $('sisbenCard').innerHTML = `
-        <div style="border: 1px solid rgba(148,163,184,0.15); border-radius: 10px; overflow: hidden; background: white; box-shadow: var(--shadow-card);">
-            <div style="background: var(--vinotinto); color: white; text-align: center; font-weight: 800; font-size: 11px; padding: 8px; letter-spacing: 0.5px;">${cardTitle}</div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); text-align: center;">
-                <div style="border-right: 1px solid #f1f5f9; padding: 12px 4px;">
-                    <b style="color:var(--vinotinto); font-size:13px; display:block; margin-bottom:2px;">A</b>
-                    <span style="font-size:11px; color:#475569; font-weight:600; display:block; margin-bottom:4px;">P. Extrema</span>
-                    <b style="font-size:14px; font-weight:800; color:var(--vinotinto);">${formatPct(g.ipmExtremo)}</b>
+        <div style="border: 1px solid rgba(148,163,184,0.18); border-radius: 12px; overflow: hidden; background: #ffffff; box-shadow: var(--shadow-card);">
+            <div style="background: var(--vinotinto); color: #ffffff; text-align: center; font-weight: 800; font-size: 10px; padding: 7px 10px; letter-spacing: 0.6px; text-transform: uppercase;">${cardTitle}</div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-variant-numeric: tabular-nums;">
+                <div style="border-right: 1px solid #f1f5f9; padding: 10px 4px;">
+                    <b style="color:var(--vinotinto); font-size:12px; font-weight:900; display:block; margin-bottom:2px;">A</b>
+                    <span style="font-size:9.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; display:block; margin-bottom:4px; letter-spacing:0.2px;">Extrema</span>
+                    <b style="font-size:13px; font-weight:900; color:var(--vinotinto);">${formatPct(g.ipmExtremo)}</b>
                 </div>
-                <div style="border-right: 1px solid #f1f5f9; padding: 12px 4px;">
-                    <b style="color:var(--vinotinto); font-size:13px; display:block; margin-bottom:2px;">B</b>
-                    <span style="font-size:11px; color:#475569; font-weight:600; display:block; margin-bottom:4px;">P. Moderada</span>
-                    <b style="font-size:14px; font-weight:800; color:var(--vinotinto);">${formatPct(g.ipmModerado)}</b>
+                <div style="border-right: 1px solid #f1f5f9; padding: 10px 4px;">
+                    <b style="color:var(--vinotinto); font-size:12px; font-weight:900; display:block; margin-bottom:2px;">B</b>
+                    <span style="font-size:9.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; display:block; margin-bottom:4px; letter-spacing:0.2px;">Moderada</span>
+                    <b style="font-size:13px; font-weight:900; color:var(--vinotinto);">${formatPct(g.ipmModerado)}</b>
                 </div>
-                <div style="border-right: 1px solid #f1f5f9; padding: 12px 4px;">
-                    <b style="color:var(--vinotinto); font-size:13px; display:block; margin-bottom:2px;">C</b>
-                    <span style="font-size:11px; color:#475569; font-weight:600; display:block; margin-bottom:4px;">Vulnerable</span>
-                    <b style="font-size:14px; font-weight:800; color:var(--vinotinto);">${formatPct(g.ipmVulnerable)}</b>
+                <div style="border-right: 1px solid #f1f5f9; padding: 10px 4px;">
+                    <b style="color:var(--vinotinto); font-size:12px; font-weight:900; display:block; margin-bottom:2px;">C</b>
+                    <span style="font-size:9.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; display:block; margin-bottom:4px; letter-spacing:0.2px;">Vulnerable</span>
+                    <b style="font-size:13px; font-weight:900; color:var(--vinotinto);">${formatPct(g.ipmVulnerable)}</b>
                 </div>
-                <div style="padding: 12px 4px;">
-                    <b style="color:var(--vinotinto); font-size:13px; display:block; margin-bottom:2px;">D</b>
-                    <span style="font-size:11px; color:#475569; font-weight:600; display:block; margin-bottom:4px;">No Pobre</span>
-                    <b style="font-size:14px; font-weight:800; color:var(--vinotinto);">${formatPct(g.noPobre)}</b>
+                <div style="padding: 10px 4px;">
+                    <b style="color:var(--vinotinto); font-size:12px; font-weight:900; display:block; margin-bottom:2px;">D</b>
+                    <span style="font-size:9.5px; color:var(--text-muted); font-weight:700; text-transform:uppercase; display:block; margin-bottom:4px; letter-spacing:0.2px;">No Pobre</span>
+                    <b style="font-size:13px; font-weight:900; color:var(--vinotinto);">${formatPct(g.noPobre)}</b>
                 </div>
             </div>
         </div>
@@ -311,21 +339,48 @@ function updateSisbenCard(muni) {
 
 function renderDetailPanel(m) {
     const d = DATOS_IPM[m], b = $('panelBody');
-    $('panelTitle').textContent = d ? (m === 'TOLIMA' ? 'DEPARTAMENTO DEL TOLIMA' : d.nombreReal) : m;
-    if (!d?.stats) return b.innerHTML = `<div style="text-align:center;color:var(--text-muted);margin-top:40px;">No hay datos.</div>`;
+    $('panelTitle').textContent = d ? (m === 'TOLIMA' ? 'VISIÓN GLOBAL DEL TOLIMA' : d.nombreReal) : m;
+    if ($('panelSub')) {
+        $('panelSub').textContent = (state.subregion && m === 'TOLIMA')
+            ? `Subregión ${state.subregion} · Datos Departamentales`
+            : 'Indicadores de Pobreza Multidimensional (IPM)';
+    }
+    if ($('btnBackMuni')) {
+        $('btnBackMuni').style.display = ((m && m !== 'TOLIMA') || state.subregion) ? 'inline-flex' : 'none';
+    }
+    if (!d?.stats) return b.innerHTML = `<div style="text-align:center;color:var(--text-muted);margin-top:40px;font-weight:600;">No hay datos disponibles.</div>`;
 
-    let h = `<div class="projCard" style="border-left: 4px solid var(--vinotinto);">
-    <div class="projName" style="display:flex;align-items:center;gap:10px;margin-bottom:6px;"><span class="dim-icon-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span><span>Resumen de Pobreza</span></div>
-    <div class="data-row"><span class="data-label">Habitantes Sisbén</span><span class="data-value">${formatHab(d.stats.habitantes)}</span></div>
-    ${[['IPM Total', d.stats.ipmTotal, 'highlight'], ['Pobreza extrema', d.stats.ipmExtremo], ['Pobreza moderada', d.stats.ipmModerado], ['Vulnerable', d.stats.ipmVulnerable], ['No pobre', d.stats.noPobre]]
-            .map(([l, v, c]) => `<div class="data-row" ${l === 'IPM Total' ? 'style="border-top:2px solid rgba(118,28,51,0.1);margin-top:4px;"' : ''}><span class="data-label" ${l === 'IPM Total' ? 'style="color:var(--vinotinto);font-weight:800;"' : ''}>${l}</span><span class="data-value ${c || ''}">${formatPct(v)}</span></div>`).join('')}
-  </div>`;
+    const dimEntries = Object.entries(d.dimensiones).filter(([, inds]) => inds && inds.length > 0);
+    const pobDane = getPoblacionDane(m);
+    const pobDaneText = pobDane ? formatHab(pobDane) : 'N/D';
+    const pobSisbenText = formatHab(d.stats.habitantes);
 
-    Object.entries(d.dimensiones).forEach(([dim, inds]) => {
-        if (inds && inds.length > 0) {
-            h += `<div class="projCard"><div class="projName" style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">${getIconForDimension(dim)}<span>${toSentenceCase(dim)}</span></div>
-        ${inds.map(i => `<div class="data-row"><span class="data-label">${toSentenceCase(i.nombre)}</span><span class="data-value">${formatPct(i.valor)}</span></div>`).join('')}</div>`;
-        }
+    let h = `
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+        <span class="pill" style="background:var(--oro);color:#fff;border:none;display:inline-flex;align-items:center;gap:4px;">${dimEntries.length} Dimensiones</span>
+        <span class="pill" style="background:#f1f5f9;border-color:var(--border-light);color:var(--vinotinto);display:inline-flex;align-items:center;gap:4px;font-weight:800;">IPM: ${formatPct(d.stats.ipmTotal)}</span>
+    </div>
+    <div style="background:#fffcf4; border:1px solid #e2d5b5; border-left:4px solid var(--vinotinto); border-radius:8px; padding:9px 12px; margin-bottom:14px; font-size:11px; line-height:1.5; font-variant-numeric:tabular-nums;">
+        <span style="color:var(--text-muted); font-weight:700;">Población DANE: <b style="color:var(--text-main); font-weight:900;">${pobDaneText}</b></span>
+        <span style="color:#cbd5e1; margin:0 6px;">/</span>
+        <span style="color:var(--text-muted); font-weight:700;">Población Sisbén: <b style="color:var(--vinotinto); font-weight:900;">${pobSisbenText}</b></span>
+    </div>
+    <div class="projCard" style="border-left: 4px solid var(--vinotinto); cursor: default;">
+        <div class="projName" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;text-transform:uppercase;font-size:12px;letter-spacing:0.3px;">
+            <span class="dim-icon-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
+            <span>Resumen de Pobreza</span>
+        </div>
+        <div class="data-row"><span class="data-label">Población DANE (Proyección 2026)</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${pobDaneText}</span></div>
+        <div class="data-row"><span class="data-label">Población Sisbén</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${pobSisbenText}</span></div>
+        ${[['IPM Total', d.stats.ipmTotal, 'highlight'], ['Pobreza extrema', d.stats.ipmExtremo], ['Pobreza moderada', d.stats.ipmModerado], ['Vulnerable', d.stats.ipmVulnerable], ['No pobre', d.stats.noPobre]]
+            .map(([l, v, c]) => `<div class="data-row" ${l === 'IPM Total' ? 'style="border-top:2px solid rgba(118,28,51,0.12);margin-top:4px;padding-top:10px;"' : ''}><span class="data-label" ${l === 'IPM Total' ? 'style="color:var(--vinotinto);font-weight:800;font-size:12px;"' : ''}>${l}</span><span class="data-value ${c || ''}" ${c ? '' : 'style="font-size:12.5px;color:var(--text-main);"'}>${formatPct(v)}</span></div>`).join('')}
+    </div>`;
+
+    dimEntries.forEach(([dim, inds]) => {
+        h += `<div class="projCard" style="border-left: 4px solid var(--oro); cursor: default;">
+            <div class="projName" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;text-transform:uppercase;font-size:12px;letter-spacing:0.3px;">${getIconForDimension(dim)}<span>${toSentenceCase(dim)}</span></div>
+            ${inds.map(i => `<div class="data-row"><span class="data-label">${toSentenceCase(i.nombre)}</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${formatPct(i.valor)}</span></div>`).join('')}
+        </div>`;
     });
     b.innerHTML = h;
 }
@@ -333,7 +388,7 @@ function renderDetailPanel(m) {
 function populateMuniFilter() {
     const mS = $('muniFilter');
     if (!mS) return;
-    mS.innerHTML = '<option value="TOLIMA">Visión Global del Tolima</option>';
+    mS.innerHTML = '<option value="TOLIMA">' + (state.subregion ? 'Toda la Subregión (Tolima)' : 'Visión Global del Tolima') + '</option>';
     const filtered = state.munisList.filter(m => !state.subregion || isMuniInSubregion(m, state.subregion));
     filtered.sort((a, b) => {
         const nameA = (DATOS_IPM[a] && DATOS_IPM[a].nombreReal) ? DATOS_IPM[a].nombreReal : a;
@@ -344,7 +399,7 @@ function populateMuniFilter() {
         const displayName = (DATOS_IPM[m] && DATOS_IPM[m].nombreReal) ? DATOS_IPM[m].nombreReal : m;
         mS.innerHTML += `<option value="${m}">${displayName}</option>`;
     });
-    mS.value = state.muni || '';
+    mS.value = state.muni || 'TOLIMA';
 }
 
 function getSmartPadding() {
@@ -375,39 +430,44 @@ function init() {
 }
 
 function selectMuni(m, forceClose = false) {
-    state.muni = m;
-    if ($('muniFilter')) $('muniFilter').value = m || '';
-    if (m) {
+    const targetMuni = m || 'TOLIMA';
+    state.muni = targetMuni;
+    if ($('muniFilter')) $('muniFilter').value = targetMuni;
+
+    if (!forceClose) {
         $('detail-panel').classList.add('open');
-        renderDetailPanel(m);
-        updateSisbenCard(m);
+        renderDetailPanel(targetMuni);
+        updateSisbenCard(targetMuni);
         if (muniLayer) {
-            const layer = muniLayer.getLayers().find(l => norm(l.feature.properties.NOM_MPIO) === norm(m));
-            if (layer) {
+            if (targetMuni !== 'TOLIMA') {
+                const layer = muniLayer.getLayers().find(l => norm(l.feature.properties.NOM_MPIO) === norm(targetMuni));
+                if (layer) {
+                    const pad = getSmartPadding();
+                    try { map.flyToBounds(layer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, maxZoom: 10, duration: 0.8 }); } catch (e) {}
+                }
+            } else if (state.subregion) {
+                const subLayers = muniLayer.getLayers().filter(l => isMuniInSubregion(l.feature.properties.NOM_MPIO, state.subregion));
+                if (subLayers.length > 0) {
+                    const pad = getSmartPadding();
+                    try { map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
+                }
+            } else {
                 const pad = getSmartPadding();
-                map.flyToBounds(layer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, maxZoom: 10, duration: 0.8 });
-            } else if (m === 'TOLIMA' && !state.subregion) {
-                map.flyToBounds(muniLayer.getBounds());
+                try { map.flyToBounds(muniLayer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
             }
         }
     } else {
-        // Cerrar panel lateral (botón ✕)
+        // Cerrar panel lateral (botón ✕): reiniciar todos los filtros y volver a visión global del Tolima
+        state.subregion = "";
+        state.muni = "TOLIMA";
+        if ($('subregionFilter')) $('subregionFilter').value = "";
+        populateMuniFilter();
+        if ($('muniFilter')) $('muniFilter').value = "TOLIMA";
+        renderDetailPanel("TOLIMA");
+        updateSisbenCard("TOLIMA");
         $('detail-panel').classList.remove('open');
-        if ($('muniFilter')) $('muniFilter').value = '';
-
-        if (!forceClose && state.subregion) {
-            renderDetailPanel("TOLIMA");
-            updateSisbenCard("TOLIMA");
-        }
-
-        if (state.subregion && muniLayer) {
-            const subLayers = muniLayer.getLayers().filter(l => isMuniInSubregion(l.feature.properties.NOM_MPIO, state.subregion));
-            if (subLayers.length > 0) {
-                const pad = getSmartPadding();
-                map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 });
-            }
-        } else if (muniLayer) {
-            map.flyToBounds(muniLayer.getBounds());
+        if (muniLayer) {
+            try { map.flyToBounds(muniLayer.getBounds()); } catch (e) {}
         }
     }
     updateMapStyles();
@@ -416,16 +476,23 @@ function selectMuni(m, forceClose = false) {
 
 function selectSubregion(sub) {
     state.subregion = sub;
-    // Al cambiar subregión, si no hay municipio específico, volver a vista TOLIMA
-    selectMuni('TOLIMA');
+    state.muni = 'TOLIMA';
+    if ($('subregionFilter')) $('subregionFilter').value = sub;
     populateMuniFilter();
+    if ($('muniFilter')) $('muniFilter').value = 'TOLIMA';
+    $('detail-panel').classList.add('open');
+    renderDetailPanel('TOLIMA');
+    updateSisbenCard('TOLIMA');
     if (sub && muniLayer) {
         const subLayers = muniLayer.getLayers().filter(l => isMuniInSubregion(l.feature.properties.NOM_MPIO, sub));
         if (subLayers.length > 0) {
             const pad = getSmartPadding();
-            map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 });
+            try { map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
         }
-    } else if (muniLayer) map.flyToBounds(muniLayer.getBounds());
+    } else if (muniLayer) {
+        const pad = getSmartPadding();
+        try { map.flyToBounds(muniLayer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
+    }
     updateMapStyles();
 }
 
@@ -495,10 +562,15 @@ function ejecutarImpresion() {
     }
 
     const g = d.stats;
+    const printPobDane = getPoblacionDane(m);
+    const printPobDaneText = printPobDane ? formatHab(printPobDane) : 'N/D';
     let ipmBoxHtml = `
     <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px;">
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: #fffcf4; border: 1px solid #CBA135; border-left: 6px solid #761C33; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
-            <div style="font-size: 16px; font-weight: 900; color: #761C33; text-transform: uppercase;">IPM TOTAL</div>
+            <div>
+                <div style="font-size: 16px; font-weight: 900; color: #761C33; text-transform: uppercase;">IPM TOTAL</div>
+                <div style="font-size: 11px; font-weight: 700; color: #475569; margin-top: 4px;">Población DANE: <b style="color: #0f172a;">${printPobDaneText}</b> &nbsp;/&nbsp; Población Sisbén: <b style="color: #761C33;">${formatHab(g.habitantes)}</b></div>
+            </div>
             <div style="font-size: 28px; font-weight: 900; color: #761C33; margin: 0;">${formatPct(g.ipmTotal)}</div>
         </div>
         <div style="display: flex; gap: 10px; width: 100%;">
@@ -686,6 +758,15 @@ function ejecutarImpresion() {
 $('subregionFilter').onchange = (e) => selectSubregion(e.target.value);
 $('muniFilter').onchange = (e) => selectMuni(e.target.value);
 $('btnClosePanel').onclick = () => selectMuni("", true);
+if ($('btnBackMuni')) {
+    $('btnBackMuni').onclick = () => {
+        state.subregion = "";
+        state.muni = "TOLIMA";
+        if ($('subregionFilter')) $('subregionFilter').value = "";
+        populateMuniFilter();
+        selectMuni("TOLIMA");
+    };
+}
 
 $('btnHeatmap').onclick = () => {
     state.heat = !state.heat;
