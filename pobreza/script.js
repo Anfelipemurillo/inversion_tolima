@@ -25,11 +25,14 @@ const VIGENCIA_DATA_CACHE = {};
 let DATOS_IPM = {};
 let GLOBAL_STATS = {};
 let DEMOGRAFIA_MPO = {};
+let ETNICO_MPO = {};
 let map, muniLayer;
 const state = { muni: "", subregion: "", heat: false, submap: false, maxIPM: 0, munisList: [], isDragging: false };
 
+const getActiveDaneYear = () => (new Date().getFullYear() >= 2027 ? 2027 : 2026);
 const formatPct = v => (v == null || v === "" || v === "-") ? "-" : (String(v).includes('%') ? v : (parseFloat(String(v).replace(',', '.')) || 0).toFixed(2).replace('.', ',') + "%");
 const formatHab = v => (v == null || v === "" || v === "-") ? "-" : parseInt(String(v).replace(/\D/g, ''), 10).toLocaleString('es-CO');
+const formatSharePct = (part, total) => (!total || total <= 0) ? "0,00%" : ((part / total) * 100).toFixed(2).replace('.', ',') + "%";
 
 function getPoblacionDane(m) {
     if (!m || m === 'TOLIMA') {
@@ -94,7 +97,10 @@ async function cambiarVigencia(periodo) {
         }
 
         const payload = VIGENCIA_DATA_CACHE[periodo];
-        procesarNuevosDatos(payload.data, payload.demo);
+        const activeYear = getActiveDaneYear();
+        const selectedDemo = (activeYear >= 2027 && payload.demo_2027) ? payload.demo_2027 : payload.demo;
+        const selectedEtnico = (activeYear >= 2027 && payload.etnico_2027) ? payload.etnico_2027 : payload.etnico;
+        procesarNuevosDatos(payload.data, selectedDemo, selectedEtnico);
 
         if (!muniLayer && typeof MAP_GEOJSON !== 'undefined') {
             construirCapaMapa();
@@ -120,8 +126,10 @@ async function cambiarVigencia(periodo) {
     }
 }
 
-function procesarNuevosDatos(rawData, demoData) {
+function procesarNuevosDatos(rawData, demoData, etnicoData) {
     DATOS_IPM = {};
+    DEMOGRAFIA_MPO = {};
+    ETNICO_MPO = {};
     state.maxIPM = 0;
     GLOBAL_STATS = { fuente: "Fuente: No disponible" };
     let fuenteDatosStr = "Cargando...";
@@ -206,6 +214,12 @@ function procesarNuevosDatos(rawData, demoData) {
                 amayor: idxAmayor !== -1 ? parseFloat(String(row[idxAmayor]).replace(',', '.')) || 0 : 0
             };
         }
+    }
+
+    if (etnicoData && typeof etnicoData === 'object') {
+        Object.entries(etnicoData).forEach(([k, v]) => {
+            if (v) ETNICO_MPO[norm(k)] = v;
+        });
     }
 
     state.munisList = Object.keys(DATOS_IPM).filter(k => k !== 'TOLIMA').sort((a, b) => {
@@ -351,9 +365,23 @@ function renderDetailPanel(m) {
     if (!d?.stats) return b.innerHTML = `<div style="text-align:center;color:var(--text-muted);margin-top:40px;font-weight:600;">No hay datos disponibles.</div>`;
 
     const dimEntries = Object.entries(d.dimensiones).filter(([, inds]) => inds && inds.length > 0);
+    const activeDaneYear = getActiveDaneYear();
     const pobDane = getPoblacionDane(m);
     const pobDaneText = pobDane ? formatHab(pobDane) : 'N/D';
     const pobSisbenText = formatHab(d.stats.habitantes);
+    const et = ETNICO_MPO[norm(m || 'TOLIMA')];
+    const etCardHtml = (et && et.total > 0) ? `
+    <div class="projCard" style="border-left: 4px solid var(--oro); cursor: default;">
+        <div class="projName" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;text-transform:uppercase;font-size:12px;letter-spacing:0.3px;">
+            <span class="dim-icon-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span>Pertenencia Étnico-Racial (DANE ${activeDaneYear})</span>
+        </div>
+        <div class="data-row"><span class="data-label">Indígena</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${formatHab(et.indigena)} <span style="font-weight:700;color:var(--vinotinto);">(${formatSharePct(et.indigena, et.total)})</span></span></div>
+        <div class="data-row"><span class="data-label">Afrodescendiente / NARP</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${formatHab(et.afro)} <span style="font-weight:700;color:var(--vinotinto);">(${formatSharePct(et.afro, et.total)})</span></span></div>
+        <div class="data-row"><span class="data-label">Gitano(a) o Rrom</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${formatHab(et.rrom)} <span style="font-weight:700;color:#64748b;">(${formatSharePct(et.rrom, et.total)})</span></span></div>
+        <div class="data-row"><span class="data-label">Raizal / Palenquero(a)</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${formatHab(et.raizal + et.palenquero)} <span style="font-weight:700;color:#64748b;">(${formatSharePct(et.raizal + et.palenquero, et.total)})</span></span></div>
+        <div class="data-row" style="border-top:1px dashed rgba(148,163,184,0.3);margin-top:2px;padding-top:8px;"><span class="data-label">Ningún grupo étnico-racial</span><span class="data-value" style="font-size:12px;color:#475569;">${formatHab(et.ninguno)} (${formatSharePct(et.ninguno, et.total)})</span></div>
+    </div>` : '';
 
     let h = `
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
@@ -370,11 +398,12 @@ function renderDetailPanel(m) {
             <span class="dim-icon-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
             <span>Resumen de Pobreza</span>
         </div>
-        <div class="data-row"><span class="data-label">Población DANE (Proyección 2026)</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${pobDaneText}</span></div>
+        <div class="data-row"><span class="data-label">Población DANE (Proyección ${activeDaneYear})</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${pobDaneText}</span></div>
         <div class="data-row"><span class="data-label">Población Sisbén</span><span class="data-value" style="font-size:12.5px;color:var(--text-main);">${pobSisbenText}</span></div>
         ${[['IPM Total', d.stats.ipmTotal, 'highlight'], ['Pobreza extrema', d.stats.ipmExtremo], ['Pobreza moderada', d.stats.ipmModerado], ['Vulnerable', d.stats.ipmVulnerable], ['No pobre', d.stats.noPobre]]
             .map(([l, v, c]) => `<div class="data-row" ${l === 'IPM Total' ? 'style="border-top:2px solid rgba(118,28,51,0.12);margin-top:4px;padding-top:10px;"' : ''}><span class="data-label" ${l === 'IPM Total' ? 'style="color:var(--vinotinto);font-weight:800;font-size:12px;"' : ''}>${l}</span><span class="data-value ${c || ''}" ${c ? '' : 'style="font-size:12.5px;color:var(--text-main);"'}>${formatPct(v)}</span></div>`).join('')}
-    </div>`;
+    </div>
+    ${etCardHtml}`;
 
     dimEntries.forEach(([dim, inds]) => {
         h += `<div class="projCard" style="border-left: 4px solid var(--oro); cursor: default;">
@@ -556,14 +585,50 @@ function ejecutarImpresion() {
                     <div style="display: flex; justify-content: space-between;"><span>% ADULTOS (29-59):</span> <b style="color:#761C33;">${(demo.adultos * (demo.adultos < 2 ? 100 : 1)).toFixed(1)}%</b></div>
                     <div style="display: flex; justify-content: space-between;"><span>% ADULTO MAYOR (60+):</span> <b style="color:#761C33;">${(demo.amayor * (demo.amayor < 2 ? 100 : 1)).toFixed(1)}%</b></div>
                 </div>
-                <div style="color:#0f172a; font-weight:900; font-size: 8px; margin-top: 8px; text-transform: uppercase; text-align: right;">Fuente: Proyección DANE 2026</div>
+                <div style="color:#0f172a; font-weight:900; font-size: 8px; margin-top: 8px; text-transform: uppercase; text-align: right;">Fuente: Proyección DANE ${getActiveDaneYear()}</div>
             </div>`;
         }
     }
 
     const g = d.stats;
+    const activeDaneYear = getActiveDaneYear();
     const printPobDane = getPoblacionDane(m);
     const printPobDaneText = printPobDane ? formatHab(printPobDane) : 'N/D';
+    const etPrint = ETNICO_MPO[norm(m || 'TOLIMA')];
+    const etnicoBoxHtml = (etPrint && etPrint.total > 0) ? `
+    <div style="margin-bottom: 22px; padding: 14px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #CBA135; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="font-size: 12px; font-weight: 900; color: #761C33; text-transform: uppercase;">Pertenencia Étnico-Racial (Proyección DANE ${activeDaneYear})</div>
+            <div style="font-size: 10px; font-weight: 700; color: #64748b;">Total serie étnica: <b style="color: #0f172a;">${formatHab(etPrint.total)}</b> hab.</div>
+        </div>
+        <div style="display: flex; gap: 10px; width: 100%;">
+            <div style="flex: 1; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; background: #ffffff; border-top: 3px solid #761C33;">
+                <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Indígena</div>
+                <div style="font-size: 15px; font-weight: 900; color: #761C33; margin-top: 3px;">${formatHab(etPrint.indigena)}</div>
+                <div style="font-size: 10px; font-weight: 800; color: #9c781d;">${formatSharePct(etPrint.indigena, etPrint.total)}</div>
+            </div>
+            <div style="flex: 1; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; background: #ffffff; border-top: 3px solid #CBA135;">
+                <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Afro / NARP</div>
+                <div style="font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 3px;">${formatHab(etPrint.afro)}</div>
+                <div style="font-size: 10px; font-weight: 800; color: #9c781d;">${formatSharePct(etPrint.afro, etPrint.total)}</div>
+            </div>
+            <div style="flex: 1; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; background: #ffffff; border-top: 3px solid #A8852B;">
+                <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Gitano(a) / Rrom</div>
+                <div style="font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 3px;">${formatHab(etPrint.rrom)}</div>
+                <div style="font-size: 10px; font-weight: 800; color: #64748b;">${formatSharePct(etPrint.rrom, etPrint.total)}</div>
+            </div>
+            <div style="flex: 1; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; background: #ffffff; border-top: 3px solid #0ea5e9;">
+                <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Raizal / Palenq.</div>
+                <div style="font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 3px;">${formatHab(etPrint.raizal + etPrint.palenquero)}</div>
+                <div style="font-size: 10px; font-weight: 800; color: #64748b;">${formatSharePct(etPrint.raizal + etPrint.palenquero, etPrint.total)}</div>
+            </div>
+            <div style="flex: 1; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 8px; text-align: center; background: #ffffff; border-top: 3px solid #64748b;">
+                <div style="font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Sin Pertenencia</div>
+                <div style="font-size: 15px; font-weight: 900; color: #475569; margin-top: 3px;">${formatHab(etPrint.ninguno)}</div>
+                <div style="font-size: 10px; font-weight: 800; color: #64748b;">${formatSharePct(etPrint.ninguno, etPrint.total)}</div>
+            </div>
+        </div>
+    </div>` : '';
     let ipmBoxHtml = `
     <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px;">
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: #fffcf4; border: 1px solid #CBA135; border-left: 6px solid #761C33; border-radius: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
@@ -699,6 +764,8 @@ function ejecutarImpresion() {
             </div>
 
             ${ipmBoxHtml}
+
+            ${etnicoBoxHtml}
 
             ${tableRows ? `
             <div style="font-size: 14px; font-weight: 900; color: #761C33; text-transform: uppercase; margin: 25px 0 10px 0; border-left: 4px solid #CBA135; padding-left: 8px;">Matriz Multidimensional - Indicadores de Pobreza</div>

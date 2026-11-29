@@ -142,7 +142,20 @@ function getSecIcon(secName) {
         let GLOBAL_TOTAL = 0;
 
         let DEMOGRAFIA_MPO = {};
+        let DEMOGRAFIA_2027_MPO = {};
+        let ETNICO_MPO = {};
+        let ETNICO_2027_MPO = {};
         let IPM_DATA = {};
+        let CURRENT_VIGENCIA = "2026";
+
+        const getActiveDaneYear = (vigencia) => ((vigencia === "2027" || new Date().getFullYear() >= 2027) ? 2027 : 2026);
+        const applyDaneYearData = (sourceObj, vigencia) => {
+            const yr = getActiveDaneYear(vigencia);
+            const demoSrc = (yr >= 2027 && sourceObj.demo_2027) ? sourceObj.demo_2027 : (sourceObj.demo || {});
+            const etSrc = (yr >= 2027 && sourceObj.etnico_2027) ? sourceObj.etnico_2027 : (sourceObj.etnico || {});
+            DEMOGRAFIA_MPO = demoSrc;
+            ETNICO_MPO = etSrc;
+        };
 
         // CACHÉ EN MEMORIA DEL NAVEGADOR (por sesión de página, no persiste al recargar).
         // Guarda los datos crudos ya obtenidos de cada vigencia visitada, para que
@@ -286,6 +299,7 @@ function getSecIcon(secName) {
         // CARGA DIFERIDA Y CONSULTA DIRECTA (STATELESS)
         // =====================================================================
         window.cambiarVigencia = async function(vigencia) {
+            CURRENT_VIGENCIA = vigencia;
             document.querySelectorAll('.btn-vigencia').forEach(b => b.classList.remove('active'));
             const btn = document.getElementById('btnVigencia' + vigencia);
             if (btn) btn.classList.add('active');
@@ -308,7 +322,7 @@ function getSecIcon(secName) {
                     }, 400);
                 }
                 const cached = VIGENCIA_DATA_CACHE[vigencia];
-                if (cached.demo) DEMOGRAFIA_MPO = cached.demo;
+                applyDaneYearData(cached, vigencia);
                 if (cached.ipm_data) IPM_DATA = cached.ipm_data;
                 procesarNuevosDatos(cached.data || cached);
                 return;
@@ -343,13 +357,18 @@ function getSecIcon(secName) {
 
                 // Se guarda para que la próxima vez que el usuario vuelva a esta
                 // vigencia, en esta misma sesión, no vuelva a viajar al servidor.
-                if (payload.demo) DEMOGRAFIA_MPO = payload.demo;
+                if (payload.demo_2027) DEMOGRAFIA_2027_MPO = payload.demo_2027;
+                if (payload.etnico_2027) ETNICO_2027_MPO = payload.etnico_2027;
                 if (payload.ipm_data) IPM_DATA = payload.ipm_data;
                 VIGENCIA_DATA_CACHE[vigencia] = {
                     data: payload.data,
                     demo: payload.demo || DEMOGRAFIA_MPO,
+                    demo_2027: payload.demo_2027 || DEMOGRAFIA_2027_MPO,
+                    etnico: payload.etnico || ETNICO_MPO,
+                    etnico_2027: payload.etnico_2027 || ETNICO_2027_MPO,
                     ipm_data: payload.ipm_data || IPM_DATA
                 };
+                applyDaneYearData(VIGENCIA_DATA_CACHE[vigencia], vigencia);
                 procesarNuevosDatos(payload.data);
 
             } catch (err) {
@@ -438,7 +457,8 @@ function getSecIcon(secName) {
 
                 if (!payload || !payload.ok) throw new Error(payload ? payload.error : "Error de conexión.");
 
-                DEMOGRAFIA_MPO = payload.demo || {};
+                DEMOGRAFIA_2027_MPO = payload.demo_2027 || {};
+                ETNICO_2027_MPO = payload.etnico_2027 || {};
                 IPM_DATA = payload.ipm_data || {};
 
                 if ($('loader')) $('loader').style.opacity = '0';
@@ -449,9 +469,13 @@ function getSecIcon(secName) {
 
                 VIGENCIA_DATA_CACHE["2026"] = {
                     data: payload.data,
-                    demo: DEMOGRAFIA_MPO,
+                    demo: payload.demo || {},
+                    demo_2027: DEMOGRAFIA_2027_MPO,
+                    etnico: payload.etnico || {},
+                    etnico_2027: ETNICO_2027_MPO,
                     ipm_data: IPM_DATA
                 };
+                applyDaneYearData(VIGENCIA_DATA_CACHE["2026"], "2026");
                 procesarNuevosDatos(payload.data);
 
                 // Abrir el panel lateral automáticamente con la visión global al iniciar
@@ -1426,6 +1450,50 @@ function getSecIcon(secName) {
 
             let demoHtml = "";
             let ipmBoxHtml = "";
+            let etnicoBoxHtml = "";
+            const activeDaneYear = getActiveDaneYear(CURRENT_VIGENCIA);
+            const formatSharePct = (part, total) => (!total || total <= 0) ? "0,00%" : ((part / total) * 100).toFixed(2).replace('.', ',') + "%";
+
+            if (state.muni || (!state.sub && ETNICO_MPO["TOLIMA"])) {
+                const etKey = state.muni ? norm(state.muni) : "TOLIMA";
+                const et = ETNICO_MPO[etKey];
+                if (et && et.total > 0) {
+                    etnicoBoxHtml = `
+                    <div style="margin-bottom: 22px; padding: 14px 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #CBA135; border-radius: 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div style="font-size: 12px; font-weight: 900; color: #761C33; text-transform: uppercase;">Pertenencia Étnico-Racial (Proyección DANE ${activeDaneYear})</div>
+                            <div style="font-size: 10px; font-weight: 700; color: #64748b;">Total serie étnica: <b style="color:#0f172a;">${fmt(et.total)}</b> hab.</div>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <div style="flex: 1; background: white; padding: 9px 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; border-top: 3px solid #761C33;">
+                                <span style="display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Indígena</span>
+                                <span style="display: block; font-size: 15px; font-weight: 900; color: #761C33; margin-top: 2px;">${fmt(et.indigena)}</span>
+                                <span style="display: block; font-size: 10px; font-weight: 800; color: #9c781d;">${formatSharePct(et.indigena, et.total)}</span>
+                            </div>
+                            <div style="flex: 1; background: white; padding: 9px 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; border-top: 3px solid #CBA135;">
+                                <span style="display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Afro / NARP</span>
+                                <span style="display: block; font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 2px;">${fmt(et.afro)}</span>
+                                <span style="display: block; font-size: 10px; font-weight: 800; color: #9c781d;">${formatSharePct(et.afro, et.total)}</span>
+                            </div>
+                            <div style="flex: 1; background: white; padding: 9px 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; border-top: 3px solid #A8852B;">
+                                <span style="display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Gitano(a) / Rrom</span>
+                                <span style="display: block; font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 2px;">${fmt(et.rrom)}</span>
+                                <span style="display: block; font-size: 10px; font-weight: 800; color: #64748b;">${formatSharePct(et.rrom, et.total)}</span>
+                            </div>
+                            <div style="flex: 1; background: white; padding: 9px 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; border-top: 3px solid #0ea5e9;">
+                                <span style="display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Raizal / Palenq.</span>
+                                <span style="display: block; font-size: 15px; font-weight: 900; color: #1e293b; margin-top: 2px;">${fmt(et.raizal + et.palenquero)}</span>
+                                <span style="display: block; font-size: 10px; font-weight: 800; color: #64748b;">${formatSharePct(et.raizal + et.palenquero, et.total)}</span>
+                            </div>
+                            <div style="flex: 1; background: white; padding: 9px 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; border-top: 3px solid #64748b;">
+                                <span style="display: block; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase;">Sin Pertenencia</span>
+                                <span style="display: block; font-size: 15px; font-weight: 900; color: #475569; margin-top: 2px;">${fmt(et.ninguno)}</span>
+                                <span style="display: block; font-size: 10px; font-weight: 800; color: #64748b;">${formatSharePct(et.ninguno, et.total)}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+            }
 
             if (state.muni) {
                 const mKey = norm(state.muni);
@@ -1448,7 +1516,7 @@ function getSecIcon(secName) {
                         <div style="display: flex; justify-content: space-between;"><span>% ADULTOS (29-59):</span> <b style="color:#761C33;">${(d.adultos * 100).toFixed(1)}%</b></div>
                         <div style="display: flex; justify-content: space-between;"><span>% ADULTO MAYOR (60+):</span> <b style="color:#761C33;">${(d.amayor * 100).toFixed(1)}%</b></div>
                     </div>
-                    <div style="color:#0f172a; font-weight:900; font-size: 8px; margin-top: 8px; text-transform: uppercase; text-align: right;">Fuente: Proyección DANE 2026</div>
+                    <div style="color:#0f172a; font-weight:900; font-size: 8px; margin-top: 8px; text-transform: uppercase; text-align: right;">Fuente: Proyección DANE ${activeDaneYear}</div>
                 </div>`;
                 }
 
@@ -1847,6 +1915,8 @@ function getSecIcon(secName) {
                     </div>
 
                     ${ipmBoxHtml}
+
+                    ${etnicoBoxHtml}
 
                     <div class="print-kpi-container">
                         <div class="print-kpi-main">
