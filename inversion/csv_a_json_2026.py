@@ -174,6 +174,8 @@ rows = load_xlsx_rows(XLSX)
 new, problems = [], []
 dedup_c23_count = 0
 dedup_c23_sum = 0.0
+skipped_sgr_count = 0
+skipped_sgr_sum = 0.0
 for x in rows:
     muni, sp = parse_municipio(x[2])
     sec = S.get(na(x[27]))
@@ -192,6 +194,14 @@ for x in rows:
         c23 = 0.0
     full_op = c23 + c24 + c25
     f = [n(x[i]) for i in range(15, 20)]
+    if f[1] > 0:
+        other_f = f[0] + f[2] + f[3] + f[4]
+        skipped_sgr_sum += f[1]
+        if other_f <= 0 and full_op <= 0:
+            skipped_sgr_count += 1
+            continue
+        full = max(0.0, full - f[1])
+        f[1] = 0.0
     rp_muni = (full / sp) if sp > 0 else 0.0
     op_muni = (full_op / sp) if sp > 0 else 0.0
     new.append(dict(
@@ -215,6 +225,7 @@ for x in rows:
 
 print('filas XLSX', len(rows), '| nuevas', len(new), '| problemas', problems)
 print(f'deduplicadas Col23==RP: {dedup_c23_count} filas (${dedup_c23_sum:,.2f})')
+print(f'excluidas SGR: {skipped_sgr_count} filas puras SGR | SGR retirado=${skipped_sgr_sum:,.2f}')
 
 # Resumen por categoría territorial
 cats = collections.Counter()

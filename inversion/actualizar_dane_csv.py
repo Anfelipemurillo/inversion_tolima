@@ -19,6 +19,7 @@ ETNICO_CSV = os.path.join(BASE_DIR, 'anex-DCD-Proypoblacion-PerteneniaEtnicoRaci
 INV_JSONS = [
     os.path.join(BASE_DIR, 'datos_2025.json'),
     os.path.join(BASE_DIR, 'datos_2026.json'),
+    os.path.join(ROOT_DIR, 'sgr', 'datos_sgr.json'),
 ]
 POB_JSONS = [
     os.path.join(ROOT_DIR, 'pobreza', 'datos_2026-1.json'),

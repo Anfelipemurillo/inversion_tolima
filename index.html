@@ -160,10 +160,10 @@
             object-fit: contain;
         }
 
-        /* 3. PLATAFORMA DUAL INTEGRADA CON EFECTO DE CRISTAL SOBRE EL FONDO */
+        /* 3. PLATAFORMA DE 3 MONITORES INTEGRADA */
         .dual-console {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
             background: rgba(255, 255, 255, 0.93);
             backdrop-filter: blur(14px);
             border-radius: 16px;
@@ -171,52 +171,24 @@
             box-shadow: 0 10px 32px -6px rgba(15, 23, 42, 0.09);
             overflow: hidden;
             position: relative;
-            max-width: 1060px;
+            max-width: 1280px;
             width: 100%;
             margin: 0 auto;
             flex-shrink: 0;
         }
 
-        /* Divisor central con insignia */
-        .console-divider {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 50%;
-            width: 1px;
-            background: linear-gradient(180deg, transparent 0%, rgba(203, 161, 53, 0.35) 20%, rgba(118, 28, 51, 0.25) 80%, transparent 100%);
-            z-index: 10;
-            transform: translateX(-50%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-        }
-
-        .divider-badge {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: #FFFFFF;
-            border: 1.5px solid var(--oro);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Outfit', sans-serif;
-            font-size: 10px;
-            font-weight: 900;
-            color: var(--vino);
+        .console-portal:not(:last-child) {
+            border-right: 1px solid rgba(203, 161, 53, 0.28);
         }
 
         /* PANELES INTERACTIVOS COMPACTOS */
         .console-portal {
             text-decoration: none;
             color: inherit;
-            padding: 20px 26px;
+            padding: 18px 22px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 9px;
             position: relative;
             background: transparent;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -235,6 +207,10 @@
         /* Halos sutiles institucionales al interactuar */
         .portal-inversion::after {
             background: radial-gradient(circle at 10% 10%, rgba(203, 161, 53, 0.14) 0%, transparent 65%);
+        }
+
+        .portal-sgr::after {
+            background: radial-gradient(circle at 50% 10%, rgba(203, 161, 53, 0.18) 0%, transparent 65%);
         }
 
         .portal-pobreza::after {
@@ -298,6 +274,11 @@
             border: 1.5px solid rgba(203, 161, 53, 0.6);
         }
 
+        .emblem-sgr {
+            background: linear-gradient(135deg, #6E5211 0%, #B48A26 55%, #761C33 100%);
+            border: 1.5px solid rgba(245, 224, 163, 0.75);
+        }
+
         .emblem-pobreza {
             background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, var(--vino-dark) 100%);
             border: 1.5px solid rgba(203, 161, 53, 0.45);
@@ -306,7 +287,7 @@
         /* TITULAR Y RESUMEN (DESTACADOS CON FUERZA) */
         .portal-heading {
             font-family: 'Outfit', sans-serif;
-            font-size: 23px;
+            font-size: 20px;
             font-weight: 900;
             color: var(--vino-dark);
             line-height: 1.15;
@@ -478,7 +459,7 @@
         }
 
         /* RESPONSIVIDAD */
-        @media (max-width: 900px) {
+        @media (max-width: 1024px) {
 
             html,
             body {
@@ -495,8 +476,9 @@
                 grid-template-columns: 1fr;
             }
 
-            .console-divider {
-                display: none;
+            .console-portal:not(:last-child) {
+                border-right: none;
+                border-bottom: 1px solid rgba(203, 161, 53, 0.28);
             }
 
             .console-portal {
@@ -530,11 +512,8 @@
                 alt="Tablero de Planeación Departamental 2026 — Gobernación del Tolima" loading="eager" />
         </section>
 
-        <!-- 3. PLATAFORMA DUAL INTEGRADA (COMPACTA Y SIN ESPACIOS BLANCOS VACÍOS) -->
+        <!-- 3. PLATAFORMA DE 3 MONITORES INTEGRADA -->
         <div class="dual-console">
-            <div class="console-divider">
-                <div class="divider-badge">ó</div>
-            </div>
 
             <!-- ENTRADA A: MONITOR DE INVERSIÓN TERRITORIAL -->
             <a href="./inversion/" class="console-portal portal-inversion" id="link-inversion"
@@ -581,7 +560,7 @@
                                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                             </svg>
                         </div>
-                        <span>Presupuesto RP por Regalías (SGR), SGP, Propios y Crédito</span>
+                        <span>Presupuesto RP por SGP, Recursos Propios, Crédito y Cofinanciación</span>
                     </div>
                     <div class="highlight-item">
                         <div class="highlight-icon">
@@ -618,7 +597,83 @@
                 </div>
             </a>
 
-            <!-- ENTRADA B: OBSERVATORIO DE POBREZA MULTIDIMENSIONAL (IPM) -->
+            <!-- ENTRADA B: MONITOR SISTEMA GENERAL DE REGALÍAS (SGR) -->
+            <a href="./sgr/" class="console-portal portal-sgr" id="link-sgr"
+                title="Abrir Monitor Sistema General de Regalías (SGR)">
+                <div class="portal-top-row">
+                    <span class="portal-tag">
+                        <span class="portal-tag-dot"></span>
+                        Regalías · Periodo 2024–2027
+                    </span>
+                    <!-- Emblema visual asertivo: Regalías SGR y Proyectos -->
+                    <div class="visual-emblem emblem-sgr">
+                        <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+                            <polygon points="18,4 30,10 30,26 18,32 6,26 6,10" fill="rgba(255,255,255,0.10)"
+                                stroke="#F8E3B0" stroke-width="1.6" stroke-linejoin="round" />
+                            <circle cx="18" cy="18" r="7.2" fill="#761C33" stroke="#F8E3B0" stroke-width="1.4" />
+                            <path d="M18 13.8V22.2M20 15.6C19.6 15 18.9 14.7 18.1 14.7C17 14.7 16.3 15.3 16.3 16.1C16.3 17.5 19.7 17.2 19.7 18.7C19.7 19.6 19 20.1 17.9 20.1C16.9 20.1 16.2 19.6 16 19"
+                                stroke="#F8E3B0" stroke-width="1.5" stroke-linecap="round" />
+                            <circle cx="18" cy="4" r="1.6" fill="#FFFFFF" />
+                            <circle cx="30" cy="10" r="1.6" fill="#FFFFFF" />
+                            <circle cx="6" cy="26" r="1.6" fill="#FFFFFF" />
+                        </svg>
+                    </div>
+                </div>
+
+                <h2 class="portal-heading">Monitor Regalías (SGR)</h2>
+                <p class="portal-summary">
+                    Seguimiento integral a proyectos aprobados y adiciones del Sistema General de Regalías en el
+                    periodo de gobierno 2024–2027 con avances físicos y financieros GESPROY.
+                </p>
+
+                <div class="portal-highlights">
+                    <div class="highlight-item">
+                        <div class="highlight-icon">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+                                <path d="M12 18V6" />
+                            </svg>
+                        </div>
+                        <span>Consolidado SGR 2024–2027 (Directas, Regional 60%/40%, Paz y Ambiental)</span>
+                    </div>
+                    <div class="highlight-item">
+                        <div class="highlight-icon">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <path d="M3 3v18h18" />
+                                <path d="m19 9-5 5-4-4-3 3" />
+                            </svg>
+                        </div>
+                        <span>Avance físico, financiero, actos de aprobación y entidades ejecutoras</span>
+                    </div>
+                    <div class="highlight-item">
+                        <div class="highlight-icon">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+                                <line x1="8" y1="2" x2="8" y2="18" />
+                                <line x1="16" y1="6" x2="16" y2="22" />
+                            </svg>
+                        </div>
+                        <span>Mapa interactivo territorial, informes ejecutivos PDF y enfoque diferencial</span>
+                    </div>
+                </div>
+
+                <div class="portal-trigger">
+                    <span>Acceder al Monitor SGR</span>
+                    <span class="trigger-arrow">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                            <polyline points="12 5 19 12 12 19" />
+                        </svg>
+                    </span>
+                </div>
+            </a>
+
+            <!-- ENTRADA C: OBSERVATORIO DE POBREZA MULTIDIMENSIONAL (IPM) -->
             <a href="./pobreza/" class="console-portal portal-pobreza" id="link-pobreza"
                 title="Abrir Monitor de Pobreza e IPM">
                 <div class="portal-top-row">
