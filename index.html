@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <title>Sistema de Información Territorial — Gobernación del Tolima</title>
     <meta name="description"
-        content="Portal de Inteligencia y Monitoreo Territorial de la Gobernación del Tolima. Análisis estratégico de inversión pública y pobreza multidimensional.">
+        content="Portal de Inteligencia y Monitoreo Territorial de la Gobernación del Tolima. Análisis estratégico de inversión pública, Sistema General de Regalías (SGR) y pobreza multidimensional (IPM).">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,13 +17,14 @@
             /* Paleta Institucional Armónica Gobernación del Tolima */
             --vino: #761C33;
             --vino-dark: #490F1E;
-            --vino-soft: rgba(118, 28, 51, 0.07);
+            --vino-soft: rgba(118, 28, 51, 0.08);
             --oro: #CBA135;
             --oro-light: #E5C368;
-            --oro-soft: rgba(203, 161, 53, 0.12);
+            --oro-soft: rgba(203, 161, 53, 0.14);
 
             --ink: #0F172A;
-            --ink-muted: #475569;
+            --ink-body: #1E293B;
+            --ink-muted: #334155;
             --bg-page: #F8FAFC;
             --surface: #FFFFFF;
             --border: rgba(226, 232, 240, 0.85);
@@ -35,6 +36,43 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+        }
+
+        /* UTILIDADES DE ACCESIBILIDAD */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .skip-link {
+            position: fixed;
+            top: -64px;
+            left: 16px;
+            z-index: 100;
+            background: var(--vino-dark);
+            color: #FFFFFF;
+            border: 2px solid var(--oro-light);
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            transition: top 0.2s ease;
+        }
+
+        .skip-link:focus {
+            top: 12px;
+            outline: 3px solid var(--oro);
+            outline-offset: 2px;
         }
 
         /* FONDO INSTITUCIONAL EXACTO DEL MONITOR */
@@ -51,9 +89,9 @@
 
         html,
         body {
-            height: 100vh;
-            max-height: 100vh;
-            overflow: hidden;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            overflow-y: auto;
             font-family: 'Plus Jakarta Sans', sans-serif;
             background: transparent;
             color: var(--ink);
@@ -69,11 +107,12 @@
         /* 1. TOPBAR COMPACTA */
         .topbar {
             background: linear-gradient(135deg, var(--vino-dark) 0%, var(--vino) 100%);
-            height: 40px;
-            padding: 0 28px;
+            min-height: 42px;
+            padding: 6px 28px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 12px;
             border-bottom: 2px solid var(--oro);
             flex-shrink: 0;
             z-index: 20;
@@ -84,6 +123,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            min-width: 0;
         }
 
         .topbar-dot {
@@ -92,6 +132,7 @@
             background: var(--oro);
             border-radius: 50%;
             box-shadow: 0 0 8px var(--oro);
+            flex-shrink: 0;
         }
 
         .topbar-title {
@@ -101,54 +142,57 @@
             letter-spacing: 2px;
             text-transform: uppercase;
             color: #FFFFFF;
+            white-space: nowrap;
         }
 
         .topbar-sub {
-            font-size: 11px;
-            color: var(--oro-light);
+            font-size: 11.5px;
+            color: #F3D991;
             font-weight: 500;
-            margin-left: 6px;
+            margin-left: 4px;
             padding-left: 10px;
-            border-left: 1px solid rgba(255, 255, 255, 0.25);
+            border-left: 1px solid rgba(255, 255, 255, 0.28);
+            white-space: nowrap;
         }
 
         .topbar-badge {
             font-family: 'Outfit', sans-serif;
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 800;
             letter-spacing: 1px;
-            color: var(--oro-light);
-            background: rgba(0, 0, 0, 0.25);
-            padding: 2.5px 10px;
+            color: #F6DF9D;
+            background: rgba(0, 0, 0, 0.28);
+            padding: 3px 11px;
             border-radius: 20px;
-            border: 1px solid rgba(203, 161, 53, 0.4);
+            border: 1px solid rgba(203, 161, 53, 0.45);
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        /* 2. ESCENARIO CENTRAL EN UNA SOLA PANTALLA */
+        /* 2. ESCENARIO CENTRAL EQUILIBRADO */
         .main-stage {
             flex: 1;
-            max-width: 1180px;
+            max-width: 1320px;
             width: 100%;
             margin: 0 auto;
-            padding: 8px 24px;
+            padding: 18px 28px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 12px;
-            min-height: 0;
+            gap: 18px;
         }
 
-        /* BANNER INSTITUCIONAL OFICIAL (LOGO 100% COMPLETO SIN RECORTES) */
+        /* BANNER INSTITUCIONAL OFICIAL */
         .banner-dock {
             width: 100%;
-            max-width: 480px;
+            max-width: 410px;
             margin: 0 auto;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.95);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(10px);
-            padding: 4px;
-            border: 1px solid rgba(203, 161, 53, 0.4);
-            box-shadow: 0 4px 16px rgba(118, 28, 51, 0.08);
+            padding: 6px;
+            border: 1px solid rgba(203, 161, 53, 0.42);
+            box-shadow: 0 6px 20px rgba(118, 28, 51, 0.08);
             flex-shrink: 0;
         }
 
@@ -156,7 +200,7 @@
             width: 100%;
             height: auto;
             display: block;
-            border-radius: 8px;
+            border-radius: 9px;
             object-fit: contain;
         }
 
@@ -164,35 +208,48 @@
         .dual-console {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            background: rgba(255, 255, 255, 0.93);
+            background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(14px);
-            border-radius: 16px;
-            border: 1px solid rgba(226, 232, 240, 0.85);
-            box-shadow: 0 10px 32px -6px rgba(15, 23, 42, 0.09);
+            border-radius: 18px;
+            border: 1px solid rgba(203, 161, 53, 0.32);
+            box-shadow: 0 12px 36px -8px rgba(15, 23, 42, 0.11);
             overflow: hidden;
             position: relative;
-            max-width: 1280px;
+            max-width: 1260px;
             width: 100%;
             margin: 0 auto;
             flex-shrink: 0;
         }
 
         .console-portal:not(:last-child) {
-            border-right: 1px solid rgba(203, 161, 53, 0.28);
+            border-right: 1px solid rgba(203, 161, 53, 0.25);
         }
 
-        /* PANELES INTERACTIVOS COMPACTOS */
+        /* TARJETAS INTERACTIVAS DE MONITOR */
         .console-portal {
             text-decoration: none;
             color: inherit;
-            padding: 18px 22px;
+            padding: 22px 26px 24px;
             display: flex;
             flex-direction: column;
-            gap: 9px;
+            gap: 12px;
             position: relative;
             background: transparent;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: background-color 0.25s ease;
             overflow: hidden;
+        }
+
+        .console-portal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--vino-dark) 0%, var(--vino) 50%, var(--oro) 100%);
+            opacity: 0.35;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
         }
 
         .console-portal::after {
@@ -206,7 +263,7 @@
 
         /* Halos sutiles institucionales al interactuar */
         .portal-inversion::after {
-            background: radial-gradient(circle at 10% 10%, rgba(203, 161, 53, 0.14) 0%, transparent 65%);
+            background: radial-gradient(circle at 15% 10%, rgba(203, 161, 53, 0.14) 0%, transparent 65%);
         }
 
         .portal-sgr::after {
@@ -214,88 +271,81 @@
         }
 
         .portal-pobreza::after {
-            background: radial-gradient(circle at 90% 10%, rgba(118, 28, 51, 0.1) 0%, transparent 65%);
+            background: radial-gradient(circle at 85% 10%, rgba(118, 28, 51, 0.1) 0%, transparent 65%);
         }
 
         .console-portal:hover {
-            background: rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.72);
         }
 
-        .console-portal:hover::after {
+        .console-portal:focus-visible {
+            outline: 3px solid var(--vino);
+            outline-offset: -3px;
+            background: rgba(255, 255, 255, 0.92);
+        }
+
+        .console-portal:hover::before,
+        .console-portal:focus-visible::before,
+        .console-portal:hover::after,
+        .console-portal:focus-visible::after {
             opacity: 1;
         }
 
-        /* BLOQUE SUPERIOR DEL PORTAL */
+        /* BLOQUE SUPERIOR DEL PORTAL: LOGO CENTRADO SIN DOBLE CAJA */
         .portal-top-row {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
+            padding-bottom: 14px;
+            margin-bottom: 2px;
+            border-bottom: 1px solid rgba(203, 161, 53, 0.22);
         }
 
-        .portal-tag {
-            font-family: 'Outfit', sans-serif;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1.2px;
-            text-transform: uppercase;
-            color: var(--vino);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .portal-tag-dot {
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: var(--oro);
-        }
-
-        /* ICONOGRAFÍA ASERTIVA GRÁFICA (TAMAÑO DESTACADO) */
         .visual-emblem {
-            width: 52px;
-            height: 52px;
-            border-radius: 13px;
+            width: 100%;
+            max-width: 220px;
+            height: 62px;
+            padding: 2px 4px;
+            background: transparent;
+            border: none;
+            box-shadow: none;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            overflow: hidden;
+            transition: transform 0.25s ease;
         }
 
-        .console-portal:hover .visual-emblem {
-            transform: scale(1.08);
-            box-shadow: 0 6px 18px rgba(118, 28, 51, 0.22);
+        .visual-emblem img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
         }
 
-        .emblem-inversion {
-            background: linear-gradient(135deg, var(--vino-dark) 0%, var(--vino) 65%, #9E2644 100%);
-            border: 1.5px solid rgba(203, 161, 53, 0.6);
+        .emblem-inversion img {
+            transform: scale(1.92) translateY(-3%);
         }
 
-        .emblem-sgr {
-            background: linear-gradient(135deg, #6E5211 0%, #B48A26 55%, #761C33 100%);
-            border: 1.5px solid rgba(245, 224, 163, 0.75);
+        .console-portal:hover .visual-emblem,
+        .console-portal:focus-visible .visual-emblem {
+            transform: scale(1.03);
         }
 
-        .emblem-pobreza {
-            background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, var(--vino-dark) 100%);
-            border: 1.5px solid rgba(203, 161, 53, 0.45);
-        }
-
-        /* TITULAR Y RESUMEN (DESTACADOS CON FUERZA) */
+        /* TITULAR Y RESUMEN CON CONTRASTE Y LECTURA ÓPTIMA */
         .portal-heading {
             font-family: 'Outfit', sans-serif;
-            font-size: 20px;
-            font-weight: 900;
+            font-size: 20.5px;
+            font-weight: 800;
             color: var(--vino-dark);
-            line-height: 1.15;
-            letter-spacing: -0.4px;
+            line-height: 1.2;
+            letter-spacing: -0.35px;
             position: relative;
             display: inline-block;
-            margin-bottom: 3px;
-            transition: all 0.25s ease;
+            transition: color 0.25s ease, transform 0.25s ease;
         }
 
         .portal-heading::after {
@@ -305,45 +355,49 @@
             height: 3px;
             background: linear-gradient(90deg, var(--oro) 0%, var(--vino) 100%);
             border-radius: 2px;
-            margin-top: 5px;
+            margin-top: 6px;
             transition: width 0.3s ease;
         }
 
-        .console-portal:hover .portal-heading {
+        .console-portal:hover .portal-heading,
+        .console-portal:focus-visible .portal-heading {
             color: var(--vino);
             transform: translateX(3px);
         }
 
-        .console-portal:hover .portal-heading::after {
+        .console-portal:hover .portal-heading::after,
+        .console-portal:focus-visible .portal-heading::after {
             width: 72px;
         }
 
         .portal-summary {
-            font-size: 12.2px;
+            font-size: 13.5px;
             color: var(--ink-muted);
-            line-height: 1.45;
+            line-height: 1.55;
         }
 
-        /* PILARES ANALÍTICOS (ESPACIADO COMPACTO) */
+        /* PILARES ANALÍTICOS */
         .portal-highlights {
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 8px;
         }
 
         .highlight-item {
             display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 11.5px;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 12.8px;
             font-weight: 600;
-            color: #334155;
+            line-height: 1.4;
+            color: var(--ink-body);
         }
 
         .highlight-icon {
-            width: 17px;
-            height: 17px;
-            border-radius: 4px;
+            width: 20px;
+            height: 20px;
+            margin-top: 1px;
+            border-radius: 5px;
             background: var(--vino-soft);
             color: var(--vino);
             display: flex;
@@ -352,29 +406,31 @@
             flex-shrink: 0;
         }
 
-        /* BOTÓN CTA ELEGANTE Y COMPACTO */
+        /* BOTÓN CTA ALINEADO EN LÍNEA BASE Y ÁREA TÁCTIL >= 44PX */
         .portal-trigger {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 9px 15px;
-            border-radius: 8px;
-            background: rgba(255, 255, 255, 0.85);
-            border: 1px solid rgba(203, 161, 53, 0.35);
+            min-height: 44px;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(118, 28, 51, 0.22);
             font-family: 'Outfit', sans-serif;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 700;
             color: var(--vino);
             letter-spacing: 0.2px;
             transition: all 0.2s ease;
-            margin-top: 2px;
+            margin-top: auto;
         }
 
-        .console-portal:hover .portal-trigger {
+        .console-portal:hover .portal-trigger,
+        .console-portal:focus-visible .portal-trigger {
             background: var(--vino);
             color: #FFFFFF;
             border-color: var(--vino);
-            box-shadow: 0 4px 12px rgba(118, 28, 51, 0.2);
+            box-shadow: 0 4px 12px rgba(118, 28, 51, 0.22);
         }
 
         .trigger-arrow {
@@ -383,26 +439,27 @@
             transition: transform 0.2s ease;
         }
 
-        .console-portal:hover .trigger-arrow {
+        .console-portal:hover .trigger-arrow,
+        .console-portal:focus-visible .trigger-arrow {
             transform: translateX(4px);
         }
 
-        /* 4. FRANJA INSTITUCIONAL BAJO EL CONTENEDOR DE MONITORES (VINOTINTO Y ORO) */
+        /* 4. FRANJA INSTITUCIONAL BAJO EL CONTENEDOR DE MONITORES */
         .info-callout {
-            max-width: 860px;
+            max-width: 900px;
             width: 100%;
             margin: 0 auto;
             background: linear-gradient(135deg, var(--vino-dark) 0%, var(--vino) 100%);
             border: 1.5px solid rgba(203, 161, 53, 0.5);
             border-radius: 12px;
-            padding: 8px 24px;
+            padding: 11px 26px;
             text-align: center;
             box-shadow: 0 4px 18px rgba(73, 15, 30, 0.28), 0 2px 6px rgba(0, 0, 0, 0.1);
             flex-shrink: 0;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 2px;
+            gap: 3px;
             position: relative;
             overflow: hidden;
         }
@@ -420,35 +477,38 @@
 
         .info-callout-title {
             font-family: 'Outfit', sans-serif;
-            font-size: 14.5px;
+            font-size: 15px;
             font-weight: 800;
             color: var(--oro-light);
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
             display: flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
         }
 
         .info-callout-desc {
-            font-size: 11.5px;
-            color: #F8E3B0;
+            font-size: 12.5px;
+            color: #FDF2D0;
             font-weight: 500;
             letter-spacing: 0.15px;
+            line-height: 1.4;
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
         }
 
         /* 5. FOOTER COMPACTO CON CRISTAL */
         .page-footer {
-            height: 34px;
-            background: rgba(255, 255, 255, 0.92);
+            min-height: 36px;
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(10px);
-            border-top: 1px solid rgba(226, 232, 240, 0.8);
+            border-top: 1px solid rgba(226, 232, 240, 0.85);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 0 24px;
-            font-size: 11px;
+            text-align: center;
+            padding: 8px 24px;
+            font-size: 11.5px;
             color: var(--ink-muted);
             flex-shrink: 0;
         }
@@ -460,16 +520,9 @@
 
         /* RESPONSIVIDAD */
         @media (max-width: 1024px) {
-
-            html,
-            body {
-                height: auto;
-                max-height: none;
-                overflow-y: auto;
-            }
-
             .main-stage {
-                padding: 16px;
+                padding: 16px 20px;
+                gap: 16px;
             }
 
             .dual-console {
@@ -478,71 +531,102 @@
 
             .console-portal:not(:last-child) {
                 border-right: none;
-                border-bottom: 1px solid rgba(203, 161, 53, 0.28);
+                border-bottom: 1px solid rgba(203, 161, 53, 0.25);
+            }
+
+            .console-portal {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .topbar {
+                padding: 8px 16px;
+            }
+
+            .topbar-sub {
+                display: none;
+            }
+
+            .main-stage {
+                padding: 14px 14px 18px;
+                gap: 14px;
+            }
+
+            .banner-dock {
+                max-width: 100%;
             }
 
             .console-portal {
                 padding: 18px 16px;
+            }
+
+            .info-callout {
+                padding: 10px 16px;
+            }
+
+            .page-footer {
+                padding: 10px 16px;
+                line-height: 1.4;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                transition: none !important;
+                animation: none !important;
+            }
+
+            .console-portal:hover .visual-emblem,
+            .console-portal:focus-visible .visual-emblem,
+            .console-portal:hover .portal-heading,
+            .console-portal:focus-visible .portal-heading,
+            .console-portal:hover .trigger-arrow,
+            .console-portal:focus-visible .trigger-arrow {
+                transform: none;
             }
         }
     </style>
 </head>
 
 <body>
+    <a href="#monitores" class="skip-link">Saltar a los monitores</a>
 
     <!-- FONDO INSTITUCIONAL EXACTO DEL MONITOR (CAPA FIJA) -->
-    <div id="bgLayer"></div>
+    <div id="bgLayer" aria-hidden="true"></div>
 
     <!-- 1. TOPBAR COMPACTA Y CORPORATIVA -->
     <header class="topbar">
         <div class="topbar-brand">
-            <span class="topbar-dot"></span>
+            <span class="topbar-dot" aria-hidden="true"></span>
             <span class="topbar-title">Gobernación del Tolima</span>
             <span class="topbar-sub">Secretaría de Planeación, Prospectiva y TIC</span>
         </div>
         <span class="topbar-badge">VIGENCIA 2026</span>
     </header>
 
-    <!-- 2. ESCENARIO CENTRAL EN UNA SOLA PANTALLA (SIN SCROLL) -->
+    <!-- 2. ESCENARIO CENTRAL -->
     <main class="main-stage">
+        <h1 class="sr-only">Monitor Territorial del Tolima — Sistema de Información y Análisis Territorial</h1>
 
-        <!-- BANNER INSTITUCIONAL OFICIAL (COMPLETO 100% SIN RECORTES) -->
-        <section class="banner-dock">
+        <!-- BANNER INSTITUCIONAL OFICIAL -->
+        <section class="banner-dock" aria-label="Identidad del Monitor Territorial del Tolima">
             <img src="https://tolima.gov.co/images/Tablero_planeacion_2026.jpg"
                 alt="Tablero de Planeación Departamental 2026 — Gobernación del Tolima" loading="eager" />
         </section>
 
         <!-- 3. PLATAFORMA DE 3 MONITORES INTEGRADA -->
-        <div class="dual-console">
+        <nav id="monitores" class="dual-console" aria-label="Plataformas de monitoreo territorial">
 
             <!-- ENTRADA A: MONITOR DE INVERSIÓN TERRITORIAL -->
-            <a href="./inversion/" class="console-portal portal-inversion" id="link-inversion"
-                title="Abrir Monitor de Inversión Territorial">
+            <a href="./inversion/" class="console-portal portal-inversion" id="link-inversion">
                 <div class="portal-top-row">
-                    <span class="portal-tag">
-                        <span class="portal-tag-dot"></span>
-                        Gestión Fiscal & Finanzas
-                    </span>
-                    <!-- Emblema visual asertivo: Inversión, Finanzas y BPIN -->
                     <div class="visual-emblem emblem-inversion">
-                        <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-                            <!-- Mapa territorial plegado del Tolima -->
-                            <path d="M4 8.5L12 5L20 8.5L28 5V23.5L20 27L12 23.5L4 27V8.5Z" fill="rgba(255,255,255,0.08)"
-                                stroke="#E5C368" stroke-width="1.6" stroke-linejoin="round" />
-                            <path d="M12 5V23.5" stroke="#E5C368" stroke-width="1.2" stroke-dasharray="1.5 2" />
-                            <path d="M20 8.5V27" stroke="#E5C368" stroke-width="1.2" stroke-dasharray="1.5 2" />
-                            <!-- Moneda / Sello de Inversión y Finanzas BPIN -->
-                            <circle cx="25" cy="22" r="7.5" fill="#761C33" stroke="#FFFFFF" stroke-width="1.6" />
-                            <circle cx="25" cy="22" r="5.8" fill="#E5C368" stroke="#761C33" stroke-width="0.8" />
-                            <path
-                                d="M25 18.5V25.5M26.8 20.2C26.5 19.6 25.8 19.4 25.1 19.4C24.2 19.4 23.6 19.9 23.6 20.6C23.6 21.8 26.5 21.6 26.5 22.9C26.5 23.6 25.9 24.1 25 24.1C24.1 24.1 23.4 23.6 23.2 23.1"
-                                stroke="#490F1E" stroke-width="1.3" stroke-linecap="round" />
-                            <!-- Pin territorial de proyecto municipal -->
-                            <path
-                                d="M12 8C10.3 8 9 9.3 9 11C9 13.5 12 16.5 12 16.5C12 16.5 15 13.5 15 11C15 9.3 13.7 8 12 8Z"
-                                fill="#FFFFFF" />
-                            <circle cx="12" cy="11" r="1.3" fill="#761C33" />
-                        </svg>
+                        <img src="./assets/img/logo_inversion.png"
+                            alt="Logo Secretaría de Planeación, Prospectiva y TIC — Gobernación del Tolima"
+                            loading="eager" />
                     </div>
                 </div>
 
@@ -554,8 +638,8 @@
 
                 <div class="portal-highlights">
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                             </svg>
@@ -563,8 +647,8 @@
                         <span>Presupuesto RP por SGP, Recursos Propios, Crédito y Cofinanciación</span>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <rect x="2" y="7" width="20" height="14" rx="2" />
                                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
@@ -573,8 +657,8 @@
                         <span>Proyectos de Inversión agrupados por Secretaría y Entidad</span>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
                                 <line x1="8" y1="2" x2="8" y2="18" />
@@ -587,8 +671,8 @@
 
                 <div class="portal-trigger">
                     <span>Acceder al Monitor de Inversión</span>
-                    <span class="trigger-arrow">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    <span class="trigger-arrow" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <line x1="5" y1="12" x2="19" y2="12" />
                             <polyline points="12 5 19 12 12 19" />
@@ -598,25 +682,12 @@
             </a>
 
             <!-- ENTRADA B: MONITOR SISTEMA GENERAL DE REGALÍAS (SGR) -->
-            <a href="./sgr/" class="console-portal portal-sgr" id="link-sgr"
-                title="Abrir Monitor Sistema General de Regalías (SGR)">
+            <a href="./sgr/" class="console-portal portal-sgr" id="link-sgr">
                 <div class="portal-top-row">
-                    <span class="portal-tag">
-                        <span class="portal-tag-dot"></span>
-                        Regalías · Periodo 2024–2027
-                    </span>
-                    <!-- Emblema visual asertivo: Regalías SGR y Proyectos -->
                     <div class="visual-emblem emblem-sgr">
-                        <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-                            <polygon points="18,4 30,10 30,26 18,32 6,26 6,10" fill="rgba(255,255,255,0.10)"
-                                stroke="#F8E3B0" stroke-width="1.6" stroke-linejoin="round" />
-                            <circle cx="18" cy="18" r="7.2" fill="#761C33" stroke="#F8E3B0" stroke-width="1.4" />
-                            <path d="M18 13.8V22.2M20 15.6C19.6 15 18.9 14.7 18.1 14.7C17 14.7 16.3 15.3 16.3 16.1C16.3 17.5 19.7 17.2 19.7 18.7C19.7 19.6 19 20.1 17.9 20.1C16.9 20.1 16.2 19.6 16 19"
-                                stroke="#F8E3B0" stroke-width="1.5" stroke-linecap="round" />
-                            <circle cx="18" cy="4" r="1.6" fill="#FFFFFF" />
-                            <circle cx="30" cy="10" r="1.6" fill="#FFFFFF" />
-                            <circle cx="6" cy="26" r="1.6" fill="#FFFFFF" />
-                        </svg>
+                        <img src="./assets/img/logo_sgr.png"
+                            alt="Logo Sistema General de Regalías (SGR)"
+                            loading="eager" />
                     </div>
                 </div>
 
@@ -628,8 +699,8 @@
 
                 <div class="portal-highlights">
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <circle cx="12" cy="12" r="10" />
                                 <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
@@ -639,8 +710,8 @@
                         <span>Consolidado SGR 2024–2027 (Directas, Regional 60%/40%, Paz y Ambiental)</span>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <path d="M3 3v18h18" />
                                 <path d="m19 9-5 5-4-4-3 3" />
@@ -649,8 +720,8 @@
                         <span>Avance físico, financiero, actos de aprobación y entidades ejecutoras</span>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
                                 <line x1="8" y1="2" x2="8" y2="18" />
@@ -663,8 +734,8 @@
 
                 <div class="portal-trigger">
                     <span>Acceder al Monitor SGR</span>
-                    <span class="trigger-arrow">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    <span class="trigger-arrow" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <line x1="5" y1="12" x2="19" y2="12" />
                             <polyline points="12 5 19 12 12 19" />
@@ -674,35 +745,12 @@
             </a>
 
             <!-- ENTRADA C: OBSERVATORIO DE POBREZA MULTIDIMENSIONAL (IPM) -->
-            <a href="./pobreza/" class="console-portal portal-pobreza" id="link-pobreza"
-                title="Abrir Monitor de Pobreza e IPM">
+            <a href="./pobreza/" class="console-portal portal-pobreza" id="link-pobreza">
                 <div class="portal-top-row">
-                    <span class="portal-tag">
-                        <span class="portal-tag-dot"></span>
-                        Diagnóstico Social & Brechas
-                    </span>
-                    <!-- Emblema visual asertivo: IPM, Población y Calidad de Vida -->
                     <div class="visual-emblem emblem-pobreza">
-                        <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-                            <!-- Pentágono / Radar analítico de las 5 dimensiones DANE del IPM -->
-                            <polygon points="18,4 31,13.5 26,29 10,29 5,13.5" fill="rgba(255,255,255,0.08)"
-                                stroke="#E5C368" stroke-width="1.6" stroke-linejoin="round" />
-                            <line x1="18" y1="4" x2="18" y2="18" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
-                            <line x1="31" y1="13.5" x2="18" y2="18" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
-                            <line x1="26" y1="29" x2="18" y2="18" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
-                            <line x1="10" y1="29" x2="18" y2="18" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
-                            <line x1="5" y1="13.5" x2="18" y2="18" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
-                            <!-- Silueta social / comunidad protegida en primer plano -->
-                            <circle cx="18" cy="11.5" r="2.8" fill="#FFFFFF" />
-                            <path d="M12.5 21C12.5 18 15 16.5 18 16.5C21 16.5 23.5 18 23.5 21V22.5H12.5V21Z"
-                                fill="#FFFFFF" />
-                            <!-- Nodo indicador de vulnerabilidad central -->
-                            <circle cx="18" cy="18" r="1.8" fill="#E5C368" />
-                            <!-- Barras analíticas de privación Sisbén IV -->
-                            <rect x="13.5" y="24" width="2" height="3.5" rx="0.8" fill="#E5C368" />
-                            <rect x="17" y="23" width="2" height="4.5" rx="0.8" fill="#FFFFFF" />
-                            <rect x="20.5" y="22" width="2" height="5.5" rx="0.8" fill="#E5C368" />
-                        </svg>
+                        <img src="./assets/img/logo_IPM.png"
+                            alt="Logo Sisbén — Índice de Pobreza Multidimensional (IPM)"
+                            loading="eager" />
                     </div>
                 </div>
 
@@ -714,8 +762,8 @@
 
                 <div class="portal-highlights">
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                                 <circle cx="9" cy="7" r="4" />
@@ -726,8 +774,8 @@
                         <span>Índice IPM desagregado por pobreza extrema, moderada y vulnerable</span>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <rect x="3" y="3" width="7" height="7" />
                                 <rect x="14" y="3" width="7" height="7" />
@@ -738,8 +786,8 @@
                         <span>15 variables analíticas clasificadas en las 5 dimensiones DANE</span>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <div class="highlight-icon" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2.5">
                                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                                 <circle cx="9" cy="7" r="4" />
@@ -753,8 +801,8 @@
 
                 <div class="portal-trigger">
                     <span>Acceder al Monitor de Pobreza</span>
-                    <span class="trigger-arrow">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    <span class="trigger-arrow" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.5">
                             <line x1="5" y1="12" x2="19" y2="12" />
                             <polyline points="12 5 19 12 12 19" />
@@ -762,22 +810,22 @@
                     </span>
                 </div>
             </a>
-        </div>
+        </nav>
 
         <!-- 4. CAJA BAJO EL CONTENEDOR DE MONITORES -->
-        <div class="info-callout">
-            <h1 class="info-callout-title">
+        <aside class="info-callout" aria-label="Información del portal">
+            <p class="info-callout-title">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E5C368" stroke-width="2.5"
-                    stroke-linecap="round" stroke-linejoin="round">
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="12" y1="16" x2="12" y2="12"></line>
                     <line x1="12" y1="8" x2="12.01" y2="8"></line>
                 </svg>
                 Sistema de Información y Análisis Territorial
-            </h1>
+            </p>
             <p class="info-callout-desc">Seleccione la plataforma estratégica para la toma de decisiones basada en datos
                 oficiales</p>
-        </div>
+        </aside>
 
     </main>
 

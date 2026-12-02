@@ -10,15 +10,15 @@ import json
 import os
 import unicodedata
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_DIR = os.path.dirname(BASE_DIR)
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(SCRIPTS_DIR)
 
-PPED_CSV = os.path.join(BASE_DIR, 'PPED-AreaSexoEdadMun-2018-2042_VP.csv')
-ETNICO_CSV = os.path.join(BASE_DIR, 'anex-DCD-Proypoblacion-PerteneniaEtnicoRacialmun.csv')
+PPED_CSV = os.path.join(ROOT_DIR, 'datos', 'dane', 'PPED-AreaSexoEdadMun-2018-2042_VP.csv')
+ETNICO_CSV = os.path.join(ROOT_DIR, 'datos', 'dane', 'anex-DCD-Proypoblacion-PerteneniaEtnicoRacialmun.csv')
 
 INV_JSONS = [
-    os.path.join(BASE_DIR, 'datos_2025.json'),
-    os.path.join(BASE_DIR, 'datos_2026.json'),
+    os.path.join(ROOT_DIR, 'inversion', 'datos_2025.json'),
+    os.path.join(ROOT_DIR, 'inversion', 'datos_2026.json'),
     os.path.join(ROOT_DIR, 'sgr', 'datos_sgr.json'),
 ]
 POB_JSONS = [

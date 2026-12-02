@@ -1,5 +1,5 @@
 """Genera sgr/datos_sgr.json desde cero a partir del consolidado oficial:
-inversion/REGALIAS TOLIMA 2024-2026 ACTUALIZADO 31-10-2026.csv
+datos/sgr/REGALIAS TOLIMA 2024-2026 ACTUALIZADO 31-10-2026.csv
 
 Conserva los datos demográficos DANE (demo, demo_2027), étnico-raciales
 (etnico, etnico_2027) e ipm_data desde inversion/datos_2026.json.
@@ -11,11 +11,11 @@ import os
 import re
 import unicodedata
 
-SGR_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_DIR = os.path.dirname(SGR_DIR)
-CSV_PATH = os.path.join(ROOT_DIR, 'inversion', 'REGALIAS TOLIMA 2024-2026 ACTUALIZADO 31-10-2026.csv')
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(SCRIPTS_DIR)
+CSV_PATH = os.path.join(ROOT_DIR, 'datos', 'sgr', 'REGALIAS TOLIMA 2024-2026 ACTUALIZADO 31-10-2026.csv')
 INV_2026_JSON = os.path.join(ROOT_DIR, 'inversion', 'datos_2026.json')
-OUT_PATH = os.path.join(SGR_DIR, 'datos_sgr.json')
+OUT_PATH = os.path.join(ROOT_DIR, 'sgr', 'datos_sgr.json')
 
 MUNICIPIOS_CANON = [
     "ALPUJARRA", "ALVARADO", "AMBALEMA", "ANZOÁTEGUI", "ARMERO GUAYABAL", "ATACO", "CAJAMARCA",

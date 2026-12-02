@@ -17,9 +17,11 @@ import shutil
 import unicodedata
 import openpyxl
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-XLSX = os.path.join(BASE_DIR, '2026 - Inversion por Municipios CONSOLIDADO 30 SEP V3.xlsx')
-OUT = os.path.join(BASE_DIR, 'datos_2026.json')
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(SCRIPTS_DIR)
+XLSX = os.path.join(ROOT_DIR, 'datos', 'inversion', '2026 - Inversion por Municipios CONSOLIDADO 30 SEP V3.xlsx')
+OUT = os.path.join(ROOT_DIR, 'inversion', 'datos_2026.json')
+BACKUP_DIR = os.path.join(ROOT_DIR, 'backups')
 
 
 def n(s):
@@ -262,7 +264,8 @@ for k in sorted(set(a) | set(b)):
 total_op_new = sum(q['fullOp'] for q in new)
 print('\nfilas JSON', len(d), '->', len(new), '| RP total', f"{sum(a.values()):,.2f} -> {sum(b.values()):,.2f}", '| Otras Inv.', f"{total_op_new:,.2f}", '| Gran Total', f"{sum(b.values()) + total_op_new:,.2f}")
 
-shutil.copy(OUT, OUT + '.bak2')
+os.makedirs(BACKUP_DIR, exist_ok=True)
+shutil.copy(OUT, os.path.join(BACKUP_DIR, 'datos_2026.json.bak'))
 old['data'] = new
 json.dump(old, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('escrito', OUT)

@@ -1,0 +1,14 @@
+# Entorno virtual Python y caché
+.venv/
+__pycache__/
+*.py[cod]
+
+# Respaldos locales y entregables empaquetados
+backups/
+*.bak
+*.bak*
+*.zip
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db

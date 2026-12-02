@@ -76,7 +76,7 @@ const applyDaneYearData = (sourceObj) => {
 
 let map;
 const state = {
-    sub: "", muni: "", sec: "", excl: false,
+    sub: "", muni: "", sec: "", fuente: "", excl: false,
     heat: false, subMap: false, maxRP: 0,
     munisList: MUNICIPIOS_TOLIMA_CANON.slice(),
     muniLayer: null, isDragging: false
@@ -162,9 +162,8 @@ function buildMuniLayer() {
             const canon = getCanonName({ feature: f });
             l.bindTooltip(canon, { className: 'muni-tooltip', sticky: true });
             l.on('mouseover', function () {
-                if (state.isDragging) return;
-                if (!(state.sub && !isMuniInSubregion(canon, state.sub))) {
-                    this.setStyle({ fillOpacity: 1, weight: 2.5, color: '#CBA135' });
+                if (!state.isDragging && canon !== state.muni && !state.heat && !state.subMap && !(state.sub && !isMuniInSubregion(canon, state.sub))) {
+                    this.setStyle({ fillColor: '#CBA135', fillOpacity: 0.9, color: '#ffffff', weight: 1.5 });
                     this.bringToFront();
                 }
             });
@@ -228,6 +227,16 @@ function procesarNuevosDatos(fetchedData) {
 
     buildMuniLayer();
 
+    if ($('fuenteFilter')) {
+        $('fuenteFilter').innerHTML = '<option value="">Todas las Fuentes SGR</option>';
+        [...new Set(ORIGINAL_DATA.map(r => r.fuente))]
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+            .forEach(f => {
+                $('fuenteFilter').innerHTML += '<option value="' + f + '">' + f + '</option>';
+            });
+    }
+
     if ($('subFilter')) {
         $('subFilter').innerHTML = '<option value="">Visión Global del Tolima</option>';
         Object.keys(DICT_SUBREGIONES).sort((a, b) => subTotalsMap[b] - subTotalsMap[a]).forEach(s => {
@@ -265,6 +274,9 @@ function calculateDashboard() {
     let activeRows = baseArray;
     if (state.excl) {
         activeRows = activeRows.filter(r => !PROJ_SHARED_MAP[r._key].isShared);
+    }
+    if (state.fuente) {
+        activeRows = activeRows.filter(r => r.fuente === state.fuente);
     }
 
     let geoRows = [];
@@ -407,6 +419,7 @@ function renderDetailPanel(filteredRows, panelTitleText, isGlobal) {
         for (const r of ORIGINAL_DATA) {
             if (r.sec !== state.sec) continue;
             if (state.excl && PROJ_SHARED_MAP[r._key].isShared) continue;
+            if (state.fuente && r.fuente !== state.fuente) continue;
             scopeProjTotals[r._key] = (scopeProjTotals[r._key] || 0) + (r.fullTotal || 0);
         }
 
@@ -647,13 +660,14 @@ function updateMapStyles() {
     if (state.heat) {
         let activeRows = RAW_DATA;
         if (state.excl) activeRows = activeRows.filter(r => !PROJ_SHARED_MAP[r._key].isShared);
+        if (state.fuente) activeRows = activeRows.filter(r => r.fuente === state.fuente);
         if (state.sec) activeRows = activeRows.filter(r => r.sec === state.sec);
 
         activeRows.forEach(r => {
             HEAT_TOTALS[r.muni] = (HEAT_TOTALS[r.muni] || 0) + getRowTotal(r, false);
         });
 
-        if (state.sec || state.excl) {
+        if (state.sec || state.excl || state.fuente) {
             const vals = Object.values(HEAT_TOTALS);
             if (vals.length > 0) HEAT_MAX = Math.max(...vals);
         }
@@ -762,6 +776,7 @@ function ejecutarImpresion() {
     let baseArray = (state.muni || state.sub) ? RAW_DATA : ORIGINAL_DATA;
     let activeRows = baseArray;
     if (state.excl) activeRows = activeRows.filter(r => !PROJ_SHARED_MAP[r._key].isShared);
+    if (state.fuente) activeRows = activeRows.filter(r => r.fuente === state.fuente);
 
     let geoRows = [];
     let geoTitle = "DEPARTAMENTO DEL TOLIMA";
@@ -784,7 +799,8 @@ function ejecutarImpresion() {
         geoRows = activeRows;
     }
 
-    let depTitle = state.sec ? '<div style="font-size: 14px; color: #64748b; font-weight: 800; margin-top: ' + (subTitleText ? '-10px' : '-15px') + '; margin-bottom: 20px; text-align: center; text-transform: uppercase;">' + state.sec + '</div>' : "";
+    let depTitle = state.sec ? '<div style="font-size: 14px; color: #64748b; font-weight: 800; margin-top: ' + (subTitleText ? '-10px' : '-15px') + '; margin-bottom: ' + (state.fuente ? '8px' : '20px') + '; text-align: center; text-transform: uppercase;">' + state.sec + '</div>' : "";
+    if (state.fuente) depTitle += '<div style="font-size: 12px; color: #9c781d; font-weight: 800; margin-top: ' + ((!subTitleText && !state.sec) ? '-12px' : '0px') + '; margin-bottom: 18px; text-align: center; text-transform: uppercase;">FUENTE: ' + state.fuente + '</div>';
     if (state.sec) geoRows = geoRows.filter(r => r.sec === state.sec);
 
     const isGlobal = (baseArray === ORIGINAL_DATA);
@@ -1200,13 +1216,15 @@ async function init() {
     }
 }
 
+if ($('fuenteFilter')) $('fuenteFilter').onchange = (e) => { state.fuente = e.target.value; calculateDashboard(); };
 if ($('subFilter')) $('subFilter').onchange = (e) => selectSubregion(e.target.value);
 if ($('muniFilter')) $('muniFilter').onchange = (e) => selectMuni(e.target.value);
 if ($('secFilter')) $('secFilter').onchange = (e) => selectSec(e.target.value);
 
 if ($('btnClosePanel')) {
     $('btnClosePanel').onclick = () => {
-        state.sub = ""; state.muni = ""; state.sec = ""; state.excl = false;
+        state.sub = ""; state.muni = ""; state.sec = ""; state.fuente = ""; state.excl = false;
+        if ($('fuenteFilter')) $('fuenteFilter').value = "";
         if ($('subFilter')) $('subFilter').value = "";
         if ($('muniFilter')) $('muniFilter').value = "";
         if ($('secFilter')) $('secFilter').value = "";

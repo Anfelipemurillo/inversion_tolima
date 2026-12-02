@@ -106,12 +106,15 @@ async function cambiarVigencia(periodo) {
             construirCapaMapa();
         }
 
-        // Si no hay municipio seleccionado aún, arrancar con vista global TOLIMA
+        // Si no hay municipio seleccionado aún, arrancar en visión global TOLIMA sin animar el mapa
         if (!state.muni) {
-            selectMuni('TOLIMA');
-        } else {
-            selectMuni(state.muni);
+            state.muni = 'TOLIMA';
+            if ($('muniFilter')) $('muniFilter').value = 'TOLIMA';
         }
+        if ($('detail-panel')) $('detail-panel').classList.add('open');
+        renderDetailPanel(state.muni);
+        updateSisbenCard(state.muni);
+        updateMapStyles();
 
         $('loader').style.opacity = '0';
         setTimeout(() => {
@@ -436,26 +439,42 @@ function getSmartPadding() {
     const panelOpen = $('detail-panel').classList.contains('open');
     return isMobile
         ? { ptl: [0, $('sidebar').offsetHeight + 20], pbr: [0, panelOpen ? $('detail-panel').offsetHeight + 20 : 0] }
-        : { ptl: [420, 20], pbr: [panelOpen ? 460 : 20, 20] };
+        : { ptl: [380, 20], pbr: [panelOpen ? 460 : 20, 20] };
 }
 
 function init() {
-    // Retrasar la inicialización del mapa para permitir que el layout se calcule
-    // y evitar un Forced Reflow (Recálculo sincrónico de diseño).
-    requestAnimationFrame(() => {
-        const customRenderer = L.svg({ padding: 1.5 });
-        map = L.map('map', { zoomControl: false, attributionControl: false, zoomSnap: 0.1, renderer: customRenderer });
+    const customRenderer = L.svg({ padding: 1.5 });
+    map = L.map('map', { zoomControl: false, attributionControl: false, zoomSnap: 0.1, renderer: customRenderer });
 
-        map.on('movestart zoomstart', () => { state.isDragging = true; });
-        map.on('moveend zoomend', () => { state.isDragging = false; });
-
-        window.addEventListener('resize', () => {
-            if (map) map.invalidateSize();
-            if (!state.muni && !state.subregion && muniLayer) map.fitBounds(muniLayer.getBounds());
-        });
-
-        cambiarVigencia('2026-1');
+    map.on('movestart zoomstart', () => {
+        state.isDragging = true;
+        map.eachLayer(layer => { if (layer.closeTooltip) layer.closeTooltip(); });
+        updateMapStyles();
     });
+    map.on('moveend zoomend', () => {
+        state.isDragging = false;
+        updateMapStyles();
+    });
+
+    $('map').addEventListener('mouseleave', () => {
+        map.eachLayer(layer => { if (layer.closeTooltip) layer.closeTooltip(); });
+        updateMapStyles();
+    });
+
+    if (typeof MAP_GEOJSON !== 'undefined') {
+        construirCapaMapa();
+    }
+
+    window.addEventListener('resize', () => {
+        if (map) {
+            map.invalidateSize();
+            if ((!state.muni || state.muni === 'TOLIMA') && !state.subregion && muniLayer) {
+                map.fitBounds(muniLayer.getBounds());
+            }
+        }
+    });
+
+    cambiarVigencia('2026-1');
 }
 
 function selectMuni(m, forceClose = false) {
@@ -472,17 +491,16 @@ function selectMuni(m, forceClose = false) {
                 const layer = muniLayer.getLayers().find(l => norm(l.feature.properties.NOM_MPIO) === norm(targetMuni));
                 if (layer) {
                     const pad = getSmartPadding();
-                    try { map.flyToBounds(layer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, maxZoom: 10, duration: 0.8 }); } catch (e) {}
+                    try { map.flyToBounds(layer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, maxZoom: 10, duration: 0.8, easeLinearity: 0.25 }); } catch (e) {}
                 }
             } else if (state.subregion) {
                 const subLayers = muniLayer.getLayers().filter(l => isMuniInSubregion(l.feature.properties.NOM_MPIO, state.subregion));
                 if (subLayers.length > 0) {
                     const pad = getSmartPadding();
-                    try { map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
+                    try { map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, maxZoom: 10, duration: 0.8, easeLinearity: 0.25 }); } catch (e) {}
                 }
             } else {
-                const pad = getSmartPadding();
-                try { map.flyToBounds(muniLayer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
+                try { map.flyToBounds(muniLayer.getBounds()); } catch (e) {}
             }
         }
     } else {
@@ -516,11 +534,10 @@ function selectSubregion(sub) {
         const subLayers = muniLayer.getLayers().filter(l => isMuniInSubregion(l.feature.properties.NOM_MPIO, sub));
         if (subLayers.length > 0) {
             const pad = getSmartPadding();
-            try { map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
+            try { map.flyToBounds(L.featureGroup(subLayers).getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, maxZoom: 10, duration: 0.8, easeLinearity: 0.25 }); } catch (e) {}
         }
     } else if (muniLayer) {
-        const pad = getSmartPadding();
-        try { map.flyToBounds(muniLayer.getBounds(), { paddingTopLeft: pad.ptl, paddingBottomRight: pad.pbr, duration: 0.8 }); } catch (e) {}
+        try { map.flyToBounds(muniLayer.getBounds()); } catch (e) {}
     }
     updateMapStyles();
 }
